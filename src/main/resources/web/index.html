@@ -9,6 +9,13 @@
 <meta name="referrer" content="no-referrer">
 <title>Baritone Web</title>
 <style>
+/* ===== Police pixel Monocraft (licence SIL OFL 1.1, servie par le mod) ===== */
+@font-face {
+	font-family: "Monocraft";
+	src: url("/monocraft.woff2") format("woff2");
+	font-display: swap;
+}
+
 /* ===== Couleurs (palette des textes Minecraft) ===== */
 :root {
 	--fond: #1b1b1b;
@@ -25,7 +32,7 @@
 	--or: #ffaa00;
 	--aqua: #55ffff;
 	--ombre: #3f3f3f;
-	--police: "Minecraftia", "Minecraft", ui-monospace, "Cascadia Mono", "Consolas", "Menlo", monospace;
+	--police: "Monocraft", ui-monospace, "Cascadia Mono", "Consolas", "Menlo", monospace;
 }
 
 * { box-sizing: border-box; }
@@ -45,6 +52,7 @@ body {
 		repeating-conic-gradient(#202020 0% 25%, #191919 0% 50%);
 	background-size: 32px 32px;
 	-webkit-font-smoothing: none;
+	font-variant-ligatures: none;
 	-moz-osx-font-smoothing: grayscale;
 }
 
@@ -79,7 +87,7 @@ h1 {
 	flex: 1;
 	display: grid;
 	/* PC : ligne 1 = connexion, position, vie, faim ; ligne 2 = Baritone, objectif */
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
+	grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
 	gap: 4px 16px;
 	font-size: 13px;
 	min-width: 0;
@@ -87,6 +95,8 @@ h1 {
 .etat .ligne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .etat .lib { color: var(--gris); }
 .etat .large { grid-column: span 2; }
+/* L'état de connexion peut passer à la ligne plutôt que d'être coupé */
+.etat .ligne.etat-connexion { white-space: normal; overflow: visible; }
 .badge { font-weight: bold; }
 .badge.ok { color: var(--vert); }
 .badge.attente { color: var(--jaune); }
@@ -153,6 +163,24 @@ h1 {
 	white-space: nowrap;
 }
 .btn-stop:hover, .btn-stop:focus-visible { background: #d42127; box-shadow: inset 2px 2px 0 #ff8a8d, inset -2px -3px 0 #6b0a0d; }
+
+/* Message important (code d'accès manquant ou faux) */
+.alerte {
+	max-width: 1000px;
+	margin: 16px auto 0;
+	padding: 12px 16px;
+	background: #3a1414;
+	border: 2px solid #000;
+	box-shadow: inset 2px 2px 0 #6b2626;
+	color: #ffd0d0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 16px;
+	align-items: center;
+	justify-content: space-between;
+}
+.alerte p { margin: 0; }
+.alerte-cadre { padding: 0 16px; }
 
 /* ===== Onglets ===== */
 .onglets {
@@ -365,8 +393,8 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 	<div class="entete-ligne">
 		<h1>Baritone Web</h1>
 		<div class="etat" aria-live="polite">
-			<div class="ligne"><span id="badge" class="badge attente">● Connexion…</span></div>
-			<div class="ligne pos-ligne"><span class="lib">Position </span><span id="pos">—</span></div>
+			<div class="ligne etat-connexion"><span id="badge" class="badge attente">● Connexion…</span></div>
+			<div class="ligne pos-ligne" aria-label="Position"><span id="pos">—</span></div>
 			<div class="ligne"><span class="lib">Vie </span><span id="vie" class="coeurs">—</span></div>
 			<div class="ligne"><span class="lib">Faim </span><span id="faim" class="faim">—</span></div>
 			<div class="ligne large"><span class="lib">Baritone </span><span id="baritone" class="repos">—</span></div>
@@ -375,6 +403,13 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 		<button type="button" id="stop" class="btn btn-stop" title="Arrêter tout ce que fait Baritone">STOP</button>
 	</div>
 </header>
+
+<div class="alerte-cadre">
+	<div class="alerte" id="alerte" role="alert" hidden>
+		<p id="alerte-texte"></p>
+		<button type="button" class="btn" id="alerte-reessayer">Réessayer</button>
+	</div>
+</div>
 
 <nav class="onglets" role="tablist" aria-label="Actions">
 	<button type="button" class="onglet" role="tab" data-onglet="aller" aria-selected="true">Aller à</button>
@@ -556,8 +591,12 @@ async function action(chemin, corps, messageOk) {
 		toast("Minecraft non connecté", false);
 		return false;
 	}
-	if (r.status === 401 || r.status === 403) {
+	if (r.status === 401) {
 		toast("Code d'accès invalide : rouvre le lien du chat ou rescanne le QR code", false);
+		return false;
+	}
+	if (r.status === 403) {
+		toast("Adresse refusée : utilise 127.0.0.1, localhost ou l'IP locale du PC", false);
 		return false;
 	}
 	if (r.status === 429) {
@@ -642,14 +681,51 @@ function afficherEtat(e, texteBadge, classeBadge) {
 	document.querySelectorAll("[data-ma-position]").forEach((b) => { b.disabled = !enJeu; });
 }
 
+const MESSAGE_SANS_CODE = "Pas de code d'accès : ouvre le lien affiché dans le chat du jeu "
+	+ "(ou scanne le QR code du menu Accès téléphone).";
+const MESSAGE_CODE_FAUX = "Code d'accès refusé : il change à chaque lancement du jeu et avec « Nouveau code ». "
+	+ "Rouvre le lien du chat ou rescanne le QR code.";
+
+/** Affiche (ou cache, si texte vide) le message important sous l'en-tête. */
+function alerte(texte) {
+	$("alerte-texte").textContent = texte;
+	$("alerte").hidden = !texte;
+}
+
+let minuterieEtat = null;
+function prochainRafraichissement(delai) {
+	clearTimeout(minuterieEtat);
+	minuterieEtat = setTimeout(rafraichir, delai);
+}
+
 async function rafraichir() {
+	if (!jeton) {
+		// Sans code, inutile d'interroger le mod
+		afficherEtat(null, "Pas de code d'accès", "ko");
+		alerte(MESSAGE_SANS_CODE);
+		return;
+	}
 	try {
 		const r = await api("/api/status");
-		if (r.status === 401 || r.status === 403) {
+		if (r.status === 401) {
+			// On arrête d'interroger : sinon 10 refus = blocage d'une minute
 			afficherEtat(null, "Code d'accès invalide", "ko");
-		} else if (r.status === 429) {
-			afficherEtat(null, "Bloqué 1 minute (trop d'essais)", "ko");
-		} else if (!r.ok) {
+			alerte(MESSAGE_CODE_FAUX);
+			return;
+		}
+		if (r.status === 429) {
+			afficherEtat(null, "Bloqué 1 minute (trop de codes faux)", "ko");
+			alerte("Trop de codes faux depuis cet appareil : nouvel essai automatique dans une minute.");
+			prochainRafraichissement(61000);
+			return;
+		}
+		if (r.status === 403) {
+			afficherEtat(null, "Adresse refusée", "ko");
+			alerte("Adresse refusée : ouvre la page avec 127.0.0.1, localhost ou l'IP locale du PC.");
+			return;
+		}
+		alerte("");
+		if (!r.ok) {
 			afficherEtat(null, "Minecraft non connecté", "ko");
 		} else {
 			const e = await r.json();
@@ -658,10 +734,15 @@ async function rafraichir() {
 		}
 	} catch (err) {
 		afficherEtat(null, "Minecraft non connecté", "ko");
-	} finally {
-		setTimeout(rafraichir, 500);
 	}
+	prochainRafraichissement(500);
 }
+
+$("alerte-reessayer").addEventListener("click", () => {
+	alerte("");
+	badge("Connexion…", "attente");
+	prochainRafraichissement(0);
+});
 
 // ===== Onglets =====
 const onglets = document.querySelectorAll(".onglet");

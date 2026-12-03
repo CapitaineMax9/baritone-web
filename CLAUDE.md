@@ -29,6 +29,9 @@ src/main/java/fr/capitaine_max/baritoneweb/
   BaritoneWebMod.java   démarre/arrête le serveur, enregistre la touche B
   BaritoneBridge.java   commandes, stop, réglages, état Baritone (sur le fil du jeu)
   ToggleSettings.java   liste des réglages Oui/Non (nom Baritone + libellé français), sans dépendance au jeu
+  AccessToken.java      code d'accès (32 caractères, SecureRandom, comparaison en temps constant)
+  AttemptLimiter.java   blocage d'une IP 1 minute après 10 codes faux
+  HostValidator.java    vérifie l'en-tête Host (127.0.0.1, localhost, IPv4 locales du PC)
   BaritoneState.java    état Baritone (actif, processus, objectif), sans dépendance au jeu
   ActionResult.java     résultat d'une action : ok / erreur / Minecraft non connecté
   CommandValidator.java nettoie et vérifie une commande (sans « # », 256 car. max, une seule ligne)
@@ -39,6 +42,8 @@ src/main/java/fr/capitaine_max/baritoneweb/
 src/main/resources/
   fabric.mod.json       dépend de fabricloader, fabric-api et baritone
   web/index.html        page unique (HTML/CSS/JS inline), adaptée PC et téléphone
+  web/monocraft.woff2   police pixel Monocraft réduite aux caractères utiles (servie sur /monocraft.woff2)
+  licenses/Monocraft-OFL.txt  licence SIL OFL 1.1 de la police (à garder avec la police)
 ```
 
 Dépendance Baritone : le jar **`baritone-api-fabric-<version>.jar`** (type *api*, pas *standalone*).
@@ -91,12 +96,20 @@ Appels Baritone : `BaritoneAPI.getProvider().getPrimaryBaritone()` puis
 - 10 jetons faux depuis une IP -> blocage 1 minute.
 - Vérifier l'en-tête `Host` (127.0.0.1, localhost, IP locale), aucun en-tête CORS.
 
+Mise en œuvre (étape 6) :
+- `/` et `/monocraft.woff2` sans code ; tout `/api/...` exige `X-Token` (401 sinon, 429 si bloqué, 403 si Host refusé).
+- Code **manquant** : 401 sans compter d'essai. Code **faux** : compté ; au 10e, IP bloquée 1 min (même avec le bon code). Code juste : compteur remis à zéro.
+- Le code n'est jamais écrit dans `latest.log`, seulement dans le chat (lien cliquable à chaque entrée dans un monde).
+- En-têtes ajoutés partout : `Content-Security-Policy` (rien d'extérieur, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `nosniff`.
+- La page retire `?t=` de la barre d'adresse, garde le code dans `sessionStorage`, et **arrête d'interroger** le mod après un 401 (sinon elle se ferait bloquer) ; bouton « Réessayer ».
+
 ## Page web
 
 Onglets : Aller à (x y z / x z / y / bloc, bouton « ma position »), Miner (minerais à cocher + quantité),
 Farm (rayon), Suivre (joueur / joueurs / entité / entités), Explorer (x z optionnels), Construire (fichier + x y z),
 Réglages (interrupteurs Oui/Non). En haut : état en direct (`/api/status` toutes les 500 ms).
 Bouton Stop rouge toujours visible (fixé en bas sur téléphone). Si le mod ne répond pas : « Minecraft non connecté ».
+Police : **Monocraft** (SIL OFL 1.1, © Idrees Hassan), sous-ensemble WOFF2 (~8 Ko) fait avec `pyftsubset`, ligatures désactivées.
 Style : **thème sombre façon Minecraft** (boutons gris biseautés, ombre de texte, couleurs des textes du jeu),
 aucune ressource externe (la page doit marcher sans Internet). Données affichées avec `textContent` uniquement (jamais `innerHTML`).
 Minerais par défaut : diamant (coché), fer, or, charbon, cuivre, redstone, lapis, émeraude (normal + deepslate), quartz du Nether, débris antiques.

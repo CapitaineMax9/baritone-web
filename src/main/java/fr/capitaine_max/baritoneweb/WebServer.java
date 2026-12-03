@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
@@ -26,6 +27,9 @@ import java.util.concurrent.TimeoutException;
  * Petit serveur HTTP (com.sun.net.httpserver) qui sert la page web et l'API JSON.
  * Ne dépend pas de Minecraft : il passe par un {@link Backend} (BaritoneBridge dans le jeu,
  * un faux dans les tests).
+ *
+ * <p>Sécurité : en-tête Host vérifié sur toutes les routes, code d'accès (en-tête X-Token)
+ * exigé sur /api/..., blocage 1 minute après 10 codes faux, aucun en-tête CORS.
  */
 public class WebServer {
 	public static final int DEFAULT_PORT = 8765;
@@ -33,6 +37,17 @@ public class WebServer {
 	static final int MAX_BODY_BYTES = 4096;
 	/** Temps maximal d'attente du fil du jeu. */
 	private static final long GAME_TIMEOUT_SECONDS = 5;
+	/** En-tête qui porte le code d'accès. */
+	public static final String TOKEN_HEADER = "X-Token";
+	/** Politique de sécurité du contenu : rien d'extérieur, pas d'affichage dans un cadre. */
+	private static final String CONTENT_SECURITY_POLICY = "default-src 'none'; script-src 'unsafe-inline'; "
+			+ "style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; "
+			+ "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+	/** Fichiers servis sans code d'accès : chemin -> (ressource, type). */
+	private static final Map<String, String[]> STATIC_FILES = Map.of(
+			"/", new String[]{"/web/index.html", "text/html; charset=utf-8"},
+			"/monocraft.woff2", new String[]{"/web/monocraft.woff2", "font/woff2"});
 
 	/** Ce que le serveur web sait demander au jeu. */
 	public interface Backend {
@@ -53,6 +68,9 @@ public class WebServer {
 	private final String host;
 	private final int port;
 	private final Backend backend;
+	private final AccessToken token;
+	private final AttemptLimiter limiter;
+	private final HostValidator hostValidator;
 
 	private HttpServer server;
 	private ExecutorService executor;
@@ -61,11 +79,21 @@ public class WebServer {
 	 * @param host       adresse d'écoute (127.0.0.1 par défaut)
 	 * @param port       port d'écoute (0 = port libre choisi par le système, utile pour les tests)
 	 * @param backend    accès au jeu
+	 * @param token      code d'accès exigé sur /api/...
 	 */
-	public WebServer(String host, int port, Backend backend) {
+	public WebServer(String host, int port, Backend backend, AccessToken token) {
+		this(host, port, backend, token, new AttemptLimiter(), new HostValidator());
+	}
+
+	/** Constructeur complet (tests : horloge et adresses locales contrôlées). */
+	WebServer(String host, int port, Backend backend, AccessToken token,
+			  AttemptLimiter limiter, HostValidator hostValidator) {
 		this.host = host;
 		this.port = port;
 		this.backend = backend;
+		this.token = token;
+		this.limiter = limiter;
+		this.hostValidator = hostValidator;
 	}
 
 	public synchronized void start() throws IOException {
@@ -73,11 +101,12 @@ public class WebServer {
 			return;
 		}
 		HttpServer created = HttpServer.create(new InetSocketAddress(InetAddress.getByName(host), port), 0);
-		created.createContext("/", this::handleRoot);
-		created.createContext("/api/status", this::handleStatus);
-		created.createContext("/api/command", this::handleCommand);
-		created.createContext("/api/stop", this::handleStop);
-		created.createContext("/api/settings", this::handleSettings);
+		created.createContext("/", guard(this::handleStatic, false));
+		created.createContext("/api/", guard(this::handleUnknownApi, true));
+		created.createContext("/api/status", guard(this::handleStatus, true));
+		created.createContext("/api/command", guard(this::handleCommand, true));
+		created.createContext("/api/stop", guard(this::handleStop, true));
+		created.createContext("/api/settings", guard(this::handleSettings, true));
 
 		executor = Executors.newFixedThreadPool(2, runnable -> {
 			Thread thread = new Thread(runnable, "BaritoneWeb-HTTP");
@@ -105,11 +134,60 @@ public class WebServer {
 		return server == null ? port : server.getAddress().getPort();
 	}
 
+	// ----- Sécurité -----
+
+	/**
+	 * Vérifie l'en-tête Host (toutes les routes) puis, pour /api/..., le blocage
+	 * de l'adresse IP et le code d'accès, avant d'appeler la route.
+	 */
+	private HttpHandler guard(HttpHandler handler, boolean needsToken) {
+		return exchange -> {
+			if (!hostValidator.isAllowed(exchange.getRequestHeaders().getFirst("Host"))) {
+				try (exchange) {
+					sendText(exchange, 403, "Adresse refusée : utilise 127.0.0.1, localhost ou l'IP locale du PC");
+				}
+				return;
+			}
+			if (needsToken) {
+				String ip = exchange.getRemoteAddress().getAddress().getHostAddress();
+				if (limiter.isBlocked(ip)) {
+					try (exchange) {
+						sendResult(exchange, 429, false, "Trop de codes faux : réessaie dans une minute");
+					}
+					return;
+				}
+				String given = exchange.getRequestHeaders().getFirst(TOKEN_HEADER);
+				if (given == null || given.isEmpty()) {
+					// Pas de code : pas compté comme un essai (page ouverte sans le lien)
+					try (exchange) {
+						sendResult(exchange, 401, false, "Code d'accès manquant : ouvre le lien affiché dans le chat du jeu");
+					}
+					return;
+				}
+				if (!token.matches(given)) {
+					boolean blocked = limiter.recordFailure(ip);
+					try (exchange) {
+						if (blocked) {
+							sendResult(exchange, 429, false, "Trop de codes faux : réessaie dans une minute");
+						} else {
+							sendResult(exchange, 401, false, "Code d'accès invalide : rouvre le lien du chat ou rescanne le QR code");
+						}
+					}
+					return;
+				}
+				limiter.recordSuccess(ip);
+			}
+			handler.handle(exchange);
+		};
+	}
+
 	// ----- Routes -----
 
-	private void handleRoot(HttpExchange exchange) throws IOException {
+	/** Page web et police : seulement GET, seulement les fichiers prévus. */
+	private void handleStatic(HttpExchange exchange) throws IOException {
 		try (exchange) {
-			if (!"/".equals(exchange.getRequestURI().getPath())) {
+			String[] file = STATIC_FILES.get(exchange.getRequestURI().getPath());
+			if (file == null) {
 				sendText(exchange, 404, "Page introuvable");
 				return;
 			}
@@ -117,12 +195,19 @@ public class WebServer {
 				sendText(exchange, 405, "Méthode non autorisée");
 				return;
 			}
-			byte[] page = readResource("/web/index.html");
-			if (page == null) {
-				sendText(exchange, 500, "Page web absente du mod");
+			byte[] content = readResource(file[0]);
+			if (content == null) {
+				sendText(exchange, 500, "Fichier absent du mod");
 				return;
 			}
-			send(exchange, 200, "text/html; charset=utf-8", page);
+			send(exchange, 200, file[1], content);
+		}
+	}
+
+	/** /api/... inconnu (le code d'accès a déjà été vérifié). */
+	private void handleUnknownApi(HttpExchange exchange) throws IOException {
+		try (exchange) {
+			sendResult(exchange, 404, false, "Route inconnue");
 		}
 	}
 
@@ -262,12 +347,16 @@ public class WebServer {
 	 * Codes : 200 réussi, 400 refusé, 503 Minecraft non connecté.
 	 */
 	private static void sendResult(HttpExchange exchange, ActionResult result) throws IOException {
-		JsonObject json = new JsonObject();
-		json.addProperty("ok", result.success());
-		if (result.message() != null) {
-			json.addProperty("erreur", result.message());
-		}
 		int code = result.success() ? 200 : (result.connected() ? 400 : 503);
+		sendResult(exchange, code, result.success(), result.message());
+	}
+
+	private static void sendResult(HttpExchange exchange, int code, boolean ok, String message) throws IOException {
+		JsonObject json = new JsonObject();
+		json.addProperty("ok", ok);
+		if (message != null) {
+			json.addProperty("erreur", message);
+		}
 		sendJson(exchange, code, json.toString());
 	}
 
@@ -289,6 +378,9 @@ public class WebServer {
 		exchange.getResponseHeaders().set("Content-Type", contentType);
 		exchange.getResponseHeaders().set("Cache-Control", "no-store");
 		exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+		exchange.getResponseHeaders().set("Referrer-Policy", "no-referrer");
+		exchange.getResponseHeaders().set("X-Frame-Options", "DENY");
+		exchange.getResponseHeaders().set("Content-Security-Policy", CONTENT_SECURITY_POLICY);
 		// -1 = aucun corps (0 voudrait dire « longueur inconnue » pour HttpServer)
 		exchange.sendResponseHeaders(code, body.length == 0 ? -1 : body.length);
 		if (body.length > 0) {

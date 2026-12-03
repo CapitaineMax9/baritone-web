@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WebServerTest {
+	static final String TOKEN = "bon-code-de-test";
 	private final AtomicReference<String> status = new AtomicReference<>("{\"connecte\":false}");
 	/** Commandes reçues par le faux jeu. */
 	private final List<String> commands = new ArrayList<>();
@@ -65,7 +67,8 @@ class WebServerTest {
 
 	@BeforeEach
 	void start() throws Exception {
-		server = new WebServer("127.0.0.1", 0, fakeGame);
+		server = new WebServer("127.0.0.1", 0, fakeGame, new AccessToken(TOKEN),
+				new AttemptLimiter(), new HostValidator(() -> Set.of("192.168.1.20")));
 		server.start();
 	}
 
@@ -76,13 +79,13 @@ class WebServerTest {
 
 	private HttpResponse<String> post(String path, String body) throws Exception {
 		URI uri = URI.create("http://127.0.0.1:" + server.getPort() + path);
-		return http.send(HttpRequest.newBuilder(uri).POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+		return http.send(HttpRequest.newBuilder(uri).header("X-Token", TOKEN).POST(HttpRequest.BodyPublishers.ofString(body)).build(),
 				HttpResponse.BodyHandlers.ofString());
 	}
 
 	private HttpResponse<String> get(String path) throws Exception {
 		URI uri = URI.create("http://127.0.0.1:" + server.getPort() + path);
-		return http.send(HttpRequest.newBuilder(uri).GET().build(), HttpResponse.BodyHandlers.ofString());
+		return http.send(HttpRequest.newBuilder(uri).header("X-Token", TOKEN).GET().build(), HttpResponse.BodyHandlers.ofString());
 	}
 
 	@Test
@@ -101,7 +104,7 @@ class WebServerTest {
 	void statusRefuseLePost() throws Exception {
 		URI uri = URI.create("http://127.0.0.1:" + server.getPort() + "/api/status");
 		HttpResponse<String> r = http.send(
-				HttpRequest.newBuilder(uri).POST(HttpRequest.BodyPublishers.noBody()).build(),
+				HttpRequest.newBuilder(uri).header("X-Token", TOKEN).POST(HttpRequest.BodyPublishers.noBody()).build(),
 				HttpResponse.BodyHandlers.ofString());
 		assertEquals(405, r.statusCode());
 	}
@@ -128,7 +131,7 @@ class WebServerTest {
 		assertEquals(400, post("/api/settings", "{\"allowBreak\":false,\"x\":true}").statusCode());
 		assertEquals(Map.of("allowBreak", true), settings);
 		assertEquals(405, http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.getPort() + "/api/settings"))
-				.DELETE().build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+				.header("X-Token", TOKEN).DELETE().build(), HttpResponse.BodyHandlers.ofString()).statusCode());
 	}
 
 	@Test
@@ -141,6 +144,27 @@ class WebServerTest {
 	@Test
 	void cheminInconnuRenvoie404() throws Exception {
 		assertEquals(404, get("/nimporte-quoi").statusCode());
+		assertEquals(404, get("/api/nimporte-quoi").statusCode());
+		assertEquals(404, get("/web/index.html").statusCode());
+	}
+
+	@Test
+	void policeServie() throws Exception {
+		HttpResponse<byte[]> r = http.send(HttpRequest.newBuilder(
+				URI.create("http://127.0.0.1:" + server.getPort() + "/monocraft.woff2")).GET().build(),
+				HttpResponse.BodyHandlers.ofByteArray());
+		assertEquals(200, r.statusCode());
+		assertEquals("font/woff2", r.headers().firstValue("Content-Type").orElse(""));
+		// Signature d'un fichier WOFF2 : « wOF2 »
+		assertEquals("wOF2", new String(r.body(), 0, 4, java.nio.charset.StandardCharsets.US_ASCII));
+	}
+
+	@Test
+	void enTetesDeSecurite() throws Exception {
+		HttpResponse<String> r = get("/");
+		assertTrue(r.headers().firstValue("Content-Security-Policy").orElse("").contains("frame-ancestors 'none'"));
+		assertEquals("DENY", r.headers().firstValue("X-Frame-Options").orElse(""));
+		assertEquals("no-referrer", r.headers().firstValue("Referrer-Policy").orElse(""));
 	}
 
 	@Test
