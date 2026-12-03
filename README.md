@@ -1,2 +1,146 @@
-# baritone-web
-baritone-web
+# Baritone Web
+
+Pilote **[Baritone](https://github.com/cabaletta/baritone)** (le bot de déplacement automatique de Minecraft)
+depuis une **page web** sur ton PC, depuis ton **téléphone** sur le Wi-Fi, ou depuis un **menu dans le jeu** (touche **B**).
+
+Mod **Fabric**, côté client uniquement, par **Capitaine_Max**.
+
+| Menu en jeu (touche B) | Page web sur téléphone | Accès téléphone (QR code) |
+|---|---|---|
+| ![Menu en jeu](docs/images/menu-en-jeu.png) | ![Page sur téléphone](docs/images/page-telephone.png) | ![Accès téléphone](docs/images/acces-telephone.png) |
+
+## Ce que tu peux faire
+
+- **Aller à** des coordonnées (X Y Z, X Z, une hauteur Y) ou au bloc le plus proche (ex. `crafting_table`).
+  Le bouton « Ma position » remplit les cases avec ta position.
+- **Miner** des minerais au choix (diamant, fer, or, charbon, cuivre, redstone, lapis, émeraude,
+  quartz du Nether, débris antiques), avec une quantité ou sans limite.
+- **Farmer** : récolter et replanter les cultures autour de toi.
+- **Suivre** un ou plusieurs joueurs, tous les joueurs, un type d'entité ou toutes les entités.
+- **Explorer** le monde, depuis ta position ou un point choisi.
+- **Construire** un schéma du dossier `.minecraft/schematics`.
+- **Réglages** Oui/Non : casser des blocs, poser des blocs, minage légitime, sprinter, parkour.
+- Un gros bouton **STOP** rouge, toujours visible, pour tout arrêter.
+- En haut : ta position, ta vie, ta faim et ce que fait Baritone, **en direct**.
+
+Chaque onglet affiche la commande Baritone qui sera envoyée (ex. `#mine 64 diamond_ore deepslate_diamond_ore`).
+
+## Ce qu'il te faut
+
+| Élément | Version |
+|---|---|
+| Minecraft Java Edition | **26.3** |
+| [Fabric Loader](https://fabricmc.net/use/installer/) | 0.20.1 ou plus récent |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | pour Minecraft 26.3 |
+| [Baritone](https://github.com/cabaletta/baritone/releases/tag/v1.20.0) | **1.20.0**, fichier `baritone-api-fabric-1.20.0.jar` |
+| Baritone Web | `baritone-web-<version>.jar` (ce mod) |
+
+Le lanceur officiel de Minecraft fournit déjà Java 25 : rien à installer pour jouer.
+
+> **Attention au bon fichier Baritone** : prends `baritone-api-fabric-…`, pas `baritone-standalone-fabric-…`.
+> La version *standalone* cache son API, et Baritone Web ne pourrait pas lui parler.
+
+## Installation
+
+1. Installe **Fabric Loader** pour Minecraft 26.3 avec l'[installateur Fabric](https://fabricmc.net/use/installer/).
+2. Ouvre le dossier des mods :
+   - Windows : touche `Windows + R`, tape `%appdata%\.minecraft\mods` puis Entrée (crée le dossier `mods` s'il n'existe pas) ;
+   - macOS : `~/Library/Application Support/minecraft/mods` ;
+   - Linux : `~/.minecraft/mods`.
+3. Mets-y ces **trois fichiers** :
+   - `fabric-api-….jar`
+   - `baritone-api-fabric-1.20.0.jar`
+   - `baritone-web-….jar`
+4. Dans le lanceur Minecraft, choisis le profil **Fabric Loader 26.3** et lance le jeu.
+
+## Utilisation
+
+### Sur le PC (page web)
+
+1. Entre dans un monde (solo ou serveur).
+2. Dans le chat, clique sur **[Ouvrir la page]** : la page de contrôle s'ouvre dans ton navigateur.
+   **[Copier le lien]** copie l'adresse si tu préfères la coller toi-même.
+3. Choisis un onglet, remplis les cases, clique sur le bouton vert. **STOP** arrête tout.
+
+![Page web sur PC](docs/images/page-pc.png)
+
+### Sur le téléphone (iPhone, Android…)
+
+1. Dans le jeu, appuie sur **B**, puis sur **Téléphone**.
+2. Mets **Accès téléphone : Oui**. Un QR code apparaît.
+3. Mets le téléphone sur **le même Wi-Fi** que le PC et scanne le QR code avec l'appareil photo.
+4. La page s'ouvre sur le téléphone, avec le bouton STOP fixé en bas de l'écran.
+
+Si la page ne s'ouvre pas sur le téléphone :
+- vérifie que le PC et le téléphone sont sur le même Wi-Fi (pas en 4G/5G) ;
+- **Windows** peut bloquer la connexion : quand il le demande, autorise **Java** sur les réseaux privés
+  (ou dans *Pare-feu Windows* → *Autoriser une application* → Java) ;
+- si le PC a plusieurs adresses (Ethernet + Wi-Fi, VPN…), utilise le bouton **Autre adresse**.
+
+L'accès téléphone se remet sur **Non** à chaque lancement du jeu : il faut le réactiver quand tu en as besoin.
+
+### Dans le jeu (touche B)
+
+Appuie sur **B** pendant une partie : le menu reprend les mêmes onglets que la page web, avec les boutons de Minecraft.
+Le jeu **ne se met pas en pause**. La touche se change dans *Options → Commandes → Raccourcis clavier*,
+catégorie **Baritone Web**.
+
+![Réglages dans le menu en jeu](docs/images/menu-reglages.png)
+
+## Sécurité
+
+Le mod ouvre un petit serveur web sur le **port 8765**. Il est protégé ainsi :
+
+- **Code d'accès** de 32 caractères, tiré au hasard et **nouveau à chaque lancement du jeu**.
+  Il est contenu dans le lien du chat et dans le QR code ; sans lui, aucune action n'est possible.
+- Bouton **Nouveau code** (écran Téléphone) : crée un autre code, et les pages déjà ouvertes ne marchent plus.
+- Par défaut, le serveur n'est joignable **que depuis ton PC**. Il n'écoute sur le Wi-Fi que si tu actives l'accès téléphone.
+- **10 codes faux** depuis un même appareil : il est bloqué **1 minute**.
+- Un site web malveillant ne peut pas piloter ton jeu à travers ton navigateur (adresse vérifiée, aucun partage
+  avec d'autres sites).
+- Le code n'est **jamais** écrit dans le journal du jeu (`latest.log`) : tu peux le partager sans risque pour signaler un bug.
+
+> Ne montre pas le QR code ni le lien en direct (stream, capture d'écran publique) : quelqu'un sur ton Wi-Fi
+> pourrait s'en servir jusqu'au prochain « Nouveau code » ou au prochain lancement du jeu.
+
+## Problèmes fréquents
+
+| Message | Solution |
+|---|---|
+| « Minecraft non connecté » | Le jeu est fermé, ou le mod n'a pas pu démarrer son serveur. Relance le jeu. |
+| « Pas en partie » | Entre dans un monde : Baritone ne marche que dans une partie. |
+| « Code d'accès invalide » | Le jeu a été relancé ou le code a changé : reclique sur **[Ouvrir la page]** dans le chat, ou rescanne le QR code. |
+| « Bloqué 1 minute » | Trop de codes faux : attends une minute, puis rouvre le lien. |
+| « Serveur web indisponible (port 8765 déjà utilisé ?) » | Un autre programme utilise le port 8765. Ferme-le, puis relance le jeu. Le menu **B** marche quand même. |
+| « Commande inconnue ou invalide » | Baritone a refusé la commande : vérifie les noms de blocs ou d'entités (en anglais, ex. `diamond_ore`, `cow`). |
+
+## Compiler le mod soi-même
+
+Il faut un **JDK 25** (par exemple [Eclipse Temurin 25](https://adoptium.net/)).
+
+```bash
+./gradlew build
+```
+
+Le mod est créé dans `build/libs/baritone-web-<version>.jar`. Gradle télécharge tout seul Minecraft, Fabric
+et le jar de Baritone pour compiler. Les tests automatiques sont lancés en même temps.
+
+Pour essayer le mod dans un Minecraft de développement, avec Baritone déjà inclus :
+
+```bash
+./gradlew runClient
+```
+
+Les détails techniques du projet (architecture, API HTTP, choix de sécurité) sont dans [`CLAUDE.md`](CLAUDE.md).
+
+## Licences et crédits
+
+- **Baritone Web** : © 2026 Capitaine_Max, licence [MIT](LICENSE).
+- **[Baritone](https://github.com/cabaletta/baritone)** : © leijurv, Brady et contributeurs, licence LGPL-3.0.
+  Il n'est **pas** inclus dans ce mod : tu l'installes à part.
+- Police **[Monocraft](https://github.com/IdreesInc/Monocraft)** : © 2022 Idrees Hassan, licence SIL Open Font License 1.1
+  ([texte](src/main/resources/licenses/Monocraft-OFL.txt)). Une version réduite aux caractères utiles est incluse dans la page web.
+- **[QR Code generator](https://www.nayuki.io/page/qr-code-generator-library)** : © Project Nayuki, licence MIT
+  ([texte](src/main/resources/licenses/qrcodegen-MIT.txt)), incluse dans le mod.
+
+Ce mod n'est ni affilié à Mojang, ni à Microsoft, ni à l'équipe de Baritone.

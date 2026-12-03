@@ -47,6 +47,9 @@ src/main/resources/
   web/index.html        page unique (HTML/CSS/JS inline), adaptée PC et téléphone
   web/monocraft.woff2   police pixel Monocraft réduite aux caractères utiles (servie sur /monocraft.woff2)
   licenses/Monocraft-OFL.txt  licence SIL OFL 1.1 de la police (à garder avec la police)
+  licenses/qrcodegen-MIT.txt  notice MIT de qrcodegen (absente de son jar, obligatoire car incluse dans le nôtre)
+README.md               guide utilisateur en français (installation, utilisation, sécurité, problèmes fréquents)
+docs/images/            captures du vrai jeu et de la page pour le README
 ```
 
 Dépendance Baritone : le jar **`baritone-api-fabric-<version>.jar`** (type *api*, pas *standalone*).
