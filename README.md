@@ -33,7 +33,7 @@ Chaque onglet affiche la commande Baritone qui sera envoyée (ex. `#mine 64 diam
 | [Fabric Loader](https://fabricmc.net/use/installer/) | 0.20.1 ou plus récent |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | pour Minecraft 26.3 |
 | [Baritone](https://github.com/cabaletta/baritone/releases/tag/v1.20.0) | **1.20.0**, fichier `baritone-api-fabric-1.20.0.jar` |
-| Baritone Web | `baritone-web-<version>.jar` (ce mod) |
+| Baritone Web | `baritone-web-1.0.0.jar` (ce mod), à télécharger dans les [Releases](https://github.com/CapitaineMax9/baritone-web/releases/latest) |
 
 Le lanceur officiel de Minecraft fournit déjà Java 25 : rien à installer pour jouer.
 
