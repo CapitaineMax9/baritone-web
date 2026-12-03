@@ -162,9 +162,11 @@ Hôte réseau en plus pour les ressources du jeu : `resources.download.minecraft
 ## Publier une version
 
 1. Mettre `version=X.Y.Z` dans `gradle.properties` et écrire `docs/releases/vX.Y.Z.md` (notes en français).
-2. Committer sur `main`, puis pousser le tag : `git tag vX.Y.Z && git push origin vX.Y.Z`.
+2. Committer sur `main`, puis créer le tag `vX.Y.Z` (ou `X.Y.Z`) : en le poussant, ou en publiant la release sur GitHub.
 3. Le workflow `.github/workflows/release.yml` compile (Java 25), lance les tests, vérifie que le tag
-   correspond à la version, puis crée la release avec le .jar et son SHA-256.
+   correspond à la version, puis crée la release avec le .jar et son SHA-256 ; si la release existe déjà,
+   il y ajoute seulement le .jar. Lancement manuel possible : Actions > Release > Run workflow (champ « tag »).
+   Attention : un workflow ajouté **après** la création d'un tag ne se déclenche pas pour ce tag.
 (Une session Claude Code cloud ne peut pas créer de release directement via l'API : passer par ce workflow.)
 
 ## Multi-versions
