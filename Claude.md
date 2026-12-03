@@ -1,0 +1,94 @@
+# Baritone Web — consignes du projet
+
+Mod Minecraft **Fabric, côté client**, qui pilote **Baritone** via son API, de trois façons :
+1. une **page web** servie par le mod (navigateur du PC) ;
+2. la **même page sur iPhone** via le Wi-Fi (QR code) ;
+3. un **menu dans le jeu** (touche B), sans passer par le serveur web.
+
+Langue : code et noms de classes en anglais, textes visibles par l'utilisateur et commentaires en **français**.
+
+## Architecture
+
+```
+Navigateur PC ─┐
+iPhone (Wi-Fi) ┴─> WebServer (jeton vérifié) ─> BaritoneBridge ─> API Baritone ─> Minecraft
+Menu en jeu (B) ─────────────── direct ──────────> BaritoneBridge
+```
+
+`BaritoneBridge` est la **seule** classe qui appelle Baritone. Toute action venant d'un autre fil
+(serveur web) est renvoyée sur le fil du jeu avec `MinecraftClient.getInstance().execute(() -> ...)`.
+
+## Fichiers
+
+```
+src/main/java/fr/gaxan/baritoneweb/
+  BaritoneWebMod.java   démarre/arrête le serveur, enregistre la touche B
+  BaritoneBridge.java   commandes, stop, réglages, état Baritone
+  StatusReader.java     position, vie, faim + état Baritone -> JSON
+  WebServer.java        com.sun.net.httpserver.HttpServer, routes /api/..., jeton, sécurité
+  ControlScreen.java    menu en jeu : état, onglets d'actions, réglages, Stop
+  PhoneScreen.java      option Accès téléphone, QR code, bouton Nouveau code
+src/main/resources/
+  fabric.mod.json       dépend de fabricloader et baritone
+  web/index.html        page unique (HTML/CSS/JS inline), adaptée PC et téléphone
+```
+
+Dépendance Baritone : le jar **`baritone-api-fabric-<version>.jar`** (type *api*, pas *standalone*),
+téléchargé depuis https://github.com/cabaletta/baritone/releases et ajouté en `modCompileOnly` (dossier `libs/`).
+QR code : bibliothèque `io.nayuki:qrcodegen` (Maven Central), incluse dans le jar (`include`).
+
+## API HTTP (port 8765)
+
+| Route | Méthode | Rôle |
+|---|---|---|
+| `/` | GET | renvoie `web/index.html` |
+| `/api/status` | GET | `{"x","y","z","vie","faim","actif","processus","objectif","connecte"}` |
+| `/api/command` | POST | `{"cmd":"mine 64 diamond_ore"}` -> `getCommandManager().execute(cmd)` |
+| `/api/stop` | POST | `getPathingBehavior().cancelEverything()` |
+| `/api/settings` | GET/POST | allowBreak, allowPlace, legitMine, allowSprint, allowParkour |
+
+Appels Baritone : `BaritoneAPI.getProvider().getPrimaryBaritone()` puis
+`getCommandManager().execute(...)`, `getPathingBehavior().isPathing()`,
+`getPathingControlManager().mostRecentInControl()`, `getCustomGoalProcess().getGoal()`,
+`BaritoneAPI.getSettings().<réglage>.value`.
+
+## Sécurité (obligatoire)
+
+- Par défaut le serveur écoute **uniquement sur 127.0.0.1**. L'option « Accès téléphone » (désactivée par défaut) le fait écouter sur `0.0.0.0`.
+- **Jeton** aléatoire de 32 caractères (`SecureRandom`), recréé à chaque lancement, exigé sur toutes les routes `/api/...` (en-tête `X-Token` ; la page le lit dans `?t=` puis le garde en mémoire).
+- Lien `http://127.0.0.1:8765/?t=<jeton>` affiché cliquable dans le chat au démarrage ; QR code avec l'IP locale du PC dans `PhoneScreen`.
+- Bouton « Nouveau code » : régénère le jeton.
+- 10 jetons faux depuis une IP -> blocage 1 minute.
+- Vérifier l'en-tête `Host` (127.0.0.1, localhost, IP locale), aucun en-tête CORS.
+
+## Page web
+
+Onglets : Aller à (x y z / x z / y / bloc, bouton « ma position »), Miner (minerais à cocher + quantité),
+Farm (rayon), Suivre (joueur / joueurs / entité / entités), Explorer (x z optionnels), Construire (fichier + x y z),
+Réglages (interrupteurs Oui/Non). En haut : état en direct (`/api/status` toutes les 500 ms).
+Bouton Stop rouge toujours visible (fixé en bas sur téléphone). Si le mod ne répond pas : « Minecraft non connecté ».
+
+## Menu en jeu
+
+`ControlScreen` reprend les mêmes éléments avec les widgets Minecraft. `shouldPause()` renvoie `false`.
+Pas de navigateur intégré (MCEF écarté).
+
+## Multi-versions
+
+Prévu plus tard avec **Stonecutter** (un .jar par version de Minecraft). Pour l'instant : **une seule version**,
+mais garder le code dépendant de Minecraft (écrans, touche, lecture du joueur) isolé dans `ControlScreen`,
+`PhoneScreen`, `StatusReader` et `BaritoneWebMod`, pour faciliter l'ajout des autres versions.
+
+## Ordre de travail
+
+1. Projet Fabric de base qui compile (`./gradlew build`).
+2. `/api/status` avec la position, testé.
+3. `BaritoneBridge` + `/api/command` + `/api/stop`.
+4. Vie, faim, état Baritone dans `/api/status`.
+5. `web/index.html`.
+6. Sécurité (jeton, blocage, Host).
+7. Menu en jeu (touche B).
+8. Accès téléphone + QR code.
+9. README en français : installation (jar du mod + jar `baritone-api-fabric` dans `.minecraft/mods`) et utilisation.
+
+Faire un commit par étape. Ne jamais marquer une étape comme finie si `./gradlew build` échoue.
