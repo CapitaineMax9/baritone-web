@@ -8,6 +8,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,19 +19,50 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WebServerTest {
 	private final AtomicReference<String> status = new AtomicReference<>("{\"connecte\":false}");
+	/** Commandes reçues par le faux jeu. */
+	private final List<String> commands = new ArrayList<>();
+	private int stops = 0;
+	/** Réponse renvoyée par le faux jeu. */
+	private ActionResult nextResult = ActionResult.ok();
+
+	/** Faux jeu : enregistre les appels au lieu d'appeler Baritone. */
+	private final WebServer.Backend fakeGame = new WebServer.Backend() {
+		@Override
+		public String statusJson() {
+			return status.get();
+		}
+
+		@Override
+		public CompletableFuture<ActionResult> command(String command) {
+			commands.add(command);
+			return CompletableFuture.completedFuture(nextResult);
+		}
+
+		@Override
+		public CompletableFuture<ActionResult> stop() {
+			stops++;
+			return CompletableFuture.completedFuture(nextResult);
+		}
+	};
 	// Sans proxy : le serveur de test écoute en local.
 	private final HttpClient http = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build();
 	private WebServer server;
 
 	@BeforeEach
 	void start() throws Exception {
-		server = new WebServer("127.0.0.1", 0, status::get);
+		server = new WebServer("127.0.0.1", 0, fakeGame);
 		server.start();
 	}
 
 	@AfterEach
 	void stop() {
 		server.stop();
+	}
+
+	private HttpResponse<String> post(String path, String body) throws Exception {
+		URI uri = URI.create("http://127.0.0.1:" + server.getPort() + path);
+		return http.send(HttpRequest.newBuilder(uri).POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+				HttpResponse.BodyHandlers.ofString());
 	}
 
 	private HttpResponse<String> get(String path) throws Exception {
@@ -72,6 +106,60 @@ class WebServerTest {
 	@Test
 	void aucunEnTeteCors() throws Exception {
 		assertFalse(get("/api/status").headers().firstValue("Access-Control-Allow-Origin").isPresent());
+	}
+
+	@Test
+	void commandeTransmiseAuJeu() throws Exception {
+		HttpResponse<String> r = post("/api/command", "{\"cmd\":\"mine 64 diamond_ore\"}");
+		assertEquals(200, r.statusCode());
+		assertEquals("{\"ok\":true}", r.body());
+		assertEquals(List.of("mine 64 diamond_ore"), commands);
+	}
+
+	@Test
+	void commandeRefuseeParBaritone() throws Exception {
+		nextResult = ActionResult.error("Commande inconnue ou invalide : blabla");
+		HttpResponse<String> r = post("/api/command", "{\"cmd\":\"blabla\"}");
+		assertEquals(400, r.statusCode());
+		assertTrue(r.body().contains("\"ok\":false"));
+		assertTrue(r.body().contains("Commande inconnue"));
+	}
+
+	@Test
+	void commandeSansMondeCharge() throws Exception {
+		nextResult = ActionResult.notConnected();
+		assertEquals(503, post("/api/command", "{\"cmd\":\"mine diamond_ore\"}").statusCode());
+	}
+
+	@Test
+	void commandeJsonInvalide() throws Exception {
+		assertEquals(400, post("/api/command", "pas du json").statusCode());
+		assertEquals(400, post("/api/command", "{\"autre\":1}").statusCode());
+		assertEquals(400, post("/api/command", "{\"cmd\":42}").statusCode());
+		assertEquals(400, post("/api/command", "[1,2]").statusCode());
+		assertEquals(400, post("/api/command", "").statusCode());
+		assertTrue(commands.isEmpty());
+	}
+
+	@Test
+	void commandeCorpsTropGros() throws Exception {
+		String enorme = "{\"cmd\":\"" + "a".repeat(WebServer.MAX_BODY_BYTES) + "\"}";
+		assertEquals(400, post("/api/command", enorme).statusCode());
+		assertTrue(commands.isEmpty());
+	}
+
+	@Test
+	void commandeRefuseLeGet() throws Exception {
+		assertEquals(405, get("/api/command").statusCode());
+	}
+
+	@Test
+	void stopTransmisAuJeu() throws Exception {
+		HttpResponse<String> r = post("/api/stop", "");
+		assertEquals(200, r.statusCode());
+		assertEquals(1, stops);
+		assertEquals(405, get("/api/stop").statusCode());
+		assertEquals(1, stops);
 	}
 
 	@Test

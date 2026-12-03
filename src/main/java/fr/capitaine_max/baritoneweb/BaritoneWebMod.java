@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Point d'entrée du mod (côté client uniquement) :
@@ -26,7 +27,22 @@ public class BaritoneWebMod implements ClientModInitializer {
 	}
 
 	private static void startWebServer() {
-		webServer = new WebServer("127.0.0.1", WebServer.DEFAULT_PORT, StatusReader::json);
+		webServer = new WebServer("127.0.0.1", WebServer.DEFAULT_PORT, new WebServer.Backend() {
+			@Override
+			public String statusJson() {
+				return StatusReader.json();
+			}
+
+			@Override
+			public CompletableFuture<ActionResult> command(String command) {
+				return BaritoneBridge.executeCommand(command);
+			}
+
+			@Override
+			public CompletableFuture<ActionResult> stop() {
+				return BaritoneBridge.stop();
+			}
+		});
 		try {
 			webServer.start();
 			LOGGER.info("Baritone Web : serveur démarré sur http://127.0.0.1:{}/", webServer.getPort());

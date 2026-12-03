@@ -26,7 +26,9 @@ Menu en jeu (B) ─────────────── direct ───�
 ```
 src/main/java/fr/capitaine_max/baritoneweb/
   BaritoneWebMod.java   démarre/arrête le serveur, enregistre la touche B
-  BaritoneBridge.java   commandes, stop, réglages, état Baritone
+  BaritoneBridge.java   commandes, stop, réglages, état Baritone (sur le fil du jeu)
+  ActionResult.java     résultat d'une action : ok / erreur / Minecraft non connecté
+  CommandValidator.java nettoie et vérifie une commande (sans « # », 256 car. max, une seule ligne)
   StatusReader.java     position, vie, faim + état Baritone -> JSON
   WebServer.java        com.sun.net.httpserver.HttpServer, routes /api/..., jeton, sécurité
   ControlScreen.java    menu en jeu : état, onglets d'actions, réglages, Stop
@@ -66,6 +68,10 @@ Plugin Gradle : `net.fabricmc.fabric-loom` ; dépendances en `implementation` / 
 | `/api/command` | POST | `{"cmd":"mine 64 diamond_ore"}` -> `getCommandManager().execute(cmd)` |
 | `/api/stop` | POST | `getPathingBehavior().cancelEverything()` |
 | `/api/settings` | GET/POST | allowBreak, allowPlace, legitMine, allowSprint, allowParkour |
+
+Réponse des actions (`/api/command`, `/api/stop`) : `{"ok":true}` ou `{"ok":false,"erreur":"..."}`,
+code 200 (réussi), 400 (refusé), 503 (aucun monde chargé), 405 (mauvaise méthode). Corps JSON limité à 4 Ko.
+`WebServer` ne dépend pas de Minecraft : il passe par l'interface `WebServer.Backend` (un faux jeu dans les tests).
 
 Appels Baritone : `BaritoneAPI.getProvider().getPrimaryBaritone()` puis
 `getCommandManager().execute(...)`, `getPathingBehavior().isPathing()`,
