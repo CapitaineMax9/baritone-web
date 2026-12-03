@@ -19,7 +19,7 @@ Menu en jeu (B) ─────────────── direct ───�
 ```
 
 `BaritoneBridge` est la **seule** classe qui appelle Baritone. Toute action venant d'un autre fil
-(serveur web) est renvoyée sur le fil du jeu avec `MinecraftClient.getInstance().execute(() -> ...)`.
+(serveur web) est renvoyée sur le fil du jeu avec `Minecraft.getInstance().execute(() -> ...)`.
 
 ## Fichiers
 
@@ -32,13 +32,28 @@ src/main/java/fr/capitaine_max/baritoneweb/
   ControlScreen.java    menu en jeu : état, onglets d'actions, réglages, Stop
   PhoneScreen.java      option Accès téléphone, QR code, bouton Nouveau code
 src/main/resources/
-  fabric.mod.json       dépend de fabricloader et baritone
+  fabric.mod.json       dépend de fabricloader, fabric-api et baritone
   web/index.html        page unique (HTML/CSS/JS inline), adaptée PC et téléphone
 ```
 
-Dépendance Baritone : le jar **`baritone-api-fabric-<version>.jar`** (type *api*, pas *standalone*),
-téléchargé depuis https://github.com/cabaletta/baritone/releases et ajouté en `modCompileOnly` (dossier `libs/`).
+Dépendance Baritone : le jar **`baritone-api-fabric-<version>.jar`** (type *api*, pas *standalone*).
+Gradle le télécharge tout seul depuis https://github.com/cabaletta/baritone/releases (dépôt `ivy` dans `build.gradle`)
+et l'ajoute en `compileOnly` : pas de jar dans le dépôt Git.
 QR code : bibliothèque `io.nayuki:qrcodegen` (Maven Central), incluse dans le jar (`include`).
+
+## Versions
+
+| Élément | Version |
+|---|---|
+| Minecraft | **26.3** (fixée par la dernière release de Baritone) |
+| Baritone | **1.20.0** (`baritone_version` dans `gradle.properties`) |
+| Java | **25** (obligatoire depuis Minecraft 26.1) |
+| Fabric Loader / Loom / Fabric API | 0.20.1 / 1.19-SNAPSHOT / 0.168.0+26.3 |
+| Gradle | 9.8.2 (wrapper) |
+
+Depuis 26.1, Minecraft n'est plus obfusqué : on utilise les **noms officiels Mojang**
+(`Minecraft`, `LocalPlayer`, `Screen`, `KeyMapping`…), pas Yarn (`MinecraftClient`, `ClientPlayerEntity`…).
+Plugin Gradle : `net.fabricmc.fabric-loom` ; dépendances en `implementation` / `compileOnly` (plus de `mod*`).
 
 ## API HTTP (port 8765)
 

@@ -1,0 +1,45 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+repositories {
+	// Baritone n'est pas publié sur un dépôt Maven : on récupère le jar « api-fabric »
+	// directement depuis les releases GitHub (v<version>/baritone-api-fabric-<version>.jar).
+	ivy {
+		name = 'Baritone (releases GitHub)'
+		url = 'https://github.com/cabaletta/baritone/releases/download/'
+		patternLayout {
+			artifact 'v[revision]/[module]-[revision].[ext]'
+		}
+		metadataSources { artifact() }
+		content { includeModule('cabaletta', 'baritone-api-fabric') }
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Baritone : seulement pour compiler, le joueur installe le jar lui-même dans .minecraft/mods
+	compileOnly "cabaletta:baritone-api-fabric:${project.baritone_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "baritoneweb",
+	"version": "${version}",
+	"name": "Baritone Web",
+	"description": "Pilote Baritone depuis une page web (PC ou téléphone) ou un menu en jeu.",
+	"authors": [
+		"Capitaine_Max"
+	],
+	"contact": {
+		"sources": "https://github.com/CapitaineMax9/baritone-web"
+	},
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"fr.capitaine_max.baritoneweb.BaritoneWebMod"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*",
+		"baritone": "*"
+	}
+}
