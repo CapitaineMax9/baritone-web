@@ -159,6 +159,14 @@ Testé en vrai le 03/12/2026 (menu, page PC et téléphone, QR code décodé, No
 Baritone est ajouté au lancement de test par `localRuntime` (jamais dans le jar du mod).
 Hôte réseau en plus pour les ressources du jeu : `resources.download.minecraft.net`.
 
+## Publier une version
+
+1. Mettre `version=X.Y.Z` dans `gradle.properties` et écrire `docs/releases/vX.Y.Z.md` (notes en français).
+2. Committer sur `main`, puis pousser le tag : `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. Le workflow `.github/workflows/release.yml` compile (Java 25), lance les tests, vérifie que le tag
+   correspond à la version, puis crée la release avec le .jar et son SHA-256.
+(Une session Claude Code cloud ne peut pas créer de release directement via l'API : passer par ce workflow.)
+
 ## Multi-versions
 
 Prévu plus tard avec **Stonecutter** (un .jar par version de Minecraft). Pour l'instant : **une seule version**,
