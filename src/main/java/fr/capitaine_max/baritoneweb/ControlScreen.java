@@ -126,6 +126,10 @@ public class ControlScreen extends Screen {
 		int bottom = height - BUTTON_HEIGHT - 4;
 		addRenderableWidget(Button.builder(Component.literal("Fermer"), b -> onClose())
 				.bounds(left, bottom, 70, BUTTON_HEIGHT).build());
+		addRenderableWidget(Button.builder(Component.literal("Téléphone"), b -> minecraft.gui.setScreen(new PhoneScreen(this)))
+				.bounds(left + 74, bottom, 80, BUTTON_HEIGHT)
+				.tooltip(Tooltip.create(Component.literal("Accès téléphone : QR code et nouveau code d'accès")))
+				.build());
 		addRenderableWidget(Button.builder(
 						Component.literal("STOP").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
 						b -> run(BaritoneBridge.stop(), "Baritone arrêté"))
@@ -194,7 +198,7 @@ public class ControlScreen extends Screen {
 
 	private void initMine() {
 		Ore[] ores = Ore.values();
-		int columns = 5;
+		int columns = 4; // 5 colonnes : « Débris antiques » dépassait du panneau
 		int colWidth = contentWidth / columns;
 		for (int i = 0; i < ores.length; i++) {
 			Ore ore = ores[i];
@@ -214,7 +218,7 @@ public class ControlScreen extends Screen {
 					})
 					.build());
 		}
-		int y = CONTENT_Y + 46;
+		int y = CONTENT_Y + 64;
 		field("mine.quantity", "Quantité (vide = sans limite)", left, y, 70, 6, "64");
 		actionButton("Miner", left + 80, y + 9, () -> CommandBuilder.mine(STATE.ores, STATE.get("mine.quantity")));
 	}
@@ -406,9 +410,9 @@ public class ControlScreen extends Screen {
 		}
 		drawPreview(graphics);
 		if (message != null) {
-			int y = height - BUTTON_HEIGHT - 4 + (BUTTON_HEIGHT - font.lineHeight) / 2 + 1;
-			int maxWidth = contentWidth - 70 - 90 - 16;
-			graphics.text(font, font.plainSubstrByWidth(message, maxWidth), left + 78, y, messageColor, true);
+			// Résultat de la dernière action, au-dessus de l'aperçu de la commande
+			int y = height - BUTTON_HEIGHT - 4 - 26;
+			graphics.text(font, font.plainSubstrByWidth(message, contentWidth), left, y, messageColor, true);
 		}
 	}
 

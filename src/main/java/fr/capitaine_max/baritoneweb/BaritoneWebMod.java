@@ -36,6 +36,8 @@ public class BaritoneWebMod implements ClientModInitializer {
 	private static final AccessToken TOKEN = new AccessToken();
 	private static WebServer webServer;
 	private static KeyMapping openMenuKey;
+	/** Option « Accès téléphone » : désactivée à chaque lancement (le serveur n'écoute que ce PC). */
+	private static boolean phoneAccess = false;
 
 	@Override
 	public void onInitializeClient() {
@@ -62,10 +64,34 @@ public class BaritoneWebMod implements ClientModInitializer {
 		return "http://127.0.0.1:" + WebServer.DEFAULT_PORT + "/?t=" + TOKEN.value();
 	}
 
+	/** Code d'accès actuel (QR code de l'accès téléphone). */
+	public static String token() {
+		return TOKEN.value();
+	}
+
 	/** Crée un nouveau code d'accès : les pages déjà ouvertes devront utiliser le nouveau lien. */
 	public static void regenerateToken() {
 		TOKEN.regenerate();
 		LOGGER.info("Baritone Web : nouveau code d'accès créé.");
+		showLinkInChat(Minecraft.getInstance()); // nouveau lien pour le PC
+	}
+
+	public static boolean isPhoneAccess() {
+		return phoneAccess;
+	}
+
+	public static boolean isWebServerRunning() {
+		return webServer != null;
+	}
+
+	/**
+	 * Active ou coupe l'accès téléphone : redémarre le serveur sur 0.0.0.0 (tout le réseau)
+	 * ou sur 127.0.0.1 (ce PC seulement).
+	 */
+	public static void setPhoneAccess(boolean enabled) {
+		phoneAccess = enabled;
+		stopWebServer();
+		startWebServer();
 	}
 
 	/** Affiche dans le chat le lien cliquable vers la page de contrôle. */
@@ -80,18 +106,29 @@ public class BaritoneWebMod implements ClientModInitializer {
 			return;
 		}
 		String url = localUrl();
-		Component link = Component.literal(url).withStyle(style -> style
+		// Minecraft recopie le texte du chat dans latest.log : le code d'accès ne doit donc
+		// figurer que dans l'action du clic (jamais dans le texte visible), sinon il fuirait
+		// dans les journaux qu'on partage pour signaler un bug.
+		Component open = Component.literal("[Ouvrir la page]").withStyle(style -> style
 				.withColor(ChatFormatting.AQUA)
 				.withUnderlined(true)
 				.withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
-				.withHoverEvent(new HoverEvent.ShowText(Component.literal("Ouvrir la page de contrôle de Baritone"))));
+				.withHoverEvent(new HoverEvent.ShowText(Component.literal("Ouvre la page de contrôle dans le navigateur"))));
+		Component copy = Component.literal("[Copier le lien]").withStyle(style -> style
+				.withColor(ChatFormatting.GRAY)
+				.withUnderlined(true)
+				.withClickEvent(new ClickEvent.CopyToClipboard(url))
+				.withHoverEvent(new HoverEvent.ShowText(Component.literal("Copie le lien (avec le code d'accès) dans le presse-papiers"))));
 		player.sendSystemMessage(Component.literal("[Baritone Web] ").withStyle(ChatFormatting.GOLD)
-				.append(Component.literal("Page de contrôle (clique) : ").withStyle(ChatFormatting.WHITE))
-				.append(link));
+				.append(Component.literal("Page de contrôle : ").withStyle(ChatFormatting.WHITE))
+				.append(open)
+				.append(Component.literal(" "))
+				.append(copy));
 	}
 
 	private static void startWebServer() {
-		webServer = new WebServer("127.0.0.1", WebServer.DEFAULT_PORT, new WebServer.Backend() {
+		String host = phoneAccess ? "0.0.0.0" : "127.0.0.1";
+		webServer = new WebServer(host, WebServer.DEFAULT_PORT, new WebServer.Backend() {
 			@Override
 			public String statusJson() {
 				return StatusReader.json();
@@ -120,7 +157,8 @@ public class BaritoneWebMod implements ClientModInitializer {
 		try {
 			webServer.start();
 			// Le code d'accès n'est pas écrit dans le journal (fichier latest.log partagé facilement).
-			LOGGER.info("Baritone Web : serveur démarré sur http://127.0.0.1:{}/", webServer.getPort());
+			LOGGER.info("Baritone Web : serveur démarré sur {}:{} ({})", host, webServer.getPort(),
+					phoneAccess ? "accès téléphone activé" : "ce PC seulement");
 		} catch (IOException e) {
 			// Port déjà pris, etc. : le jeu continue, seul le serveur web est indisponible.
 			LOGGER.error("Baritone Web : impossible de démarrer le serveur web sur le port {}", WebServer.DEFAULT_PORT, e);

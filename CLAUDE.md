@@ -39,7 +39,8 @@ src/main/java/fr/capitaine_max/baritoneweb/
   WebServer.java        com.sun.net.httpserver.HttpServer, routes /api/..., jeton, sécurité
   ControlScreen.java    menu en jeu : état, onglets d'actions, réglages, Stop
   CommandBuilder.java   construit les commandes du menu (mêmes règles/messages que les constructeurs JS de la page)
-  PhoneScreen.java      option Accès téléphone, QR code, bouton Nouveau code
+  PhoneScreen.java      option Accès téléphone, QR code, bouton Nouveau code (ouvert par le bouton « Téléphone » du menu)
+  PhoneAccess.java      choix de l'IP Wi-Fi du PC (192.168 > 10 > 172.16-31, sans 169.254) et URL du QR code
 src/main/resources/
   fabric.mod.json       dépend de fabricloader, fabric-api et baritone
   assets/baritoneweb/lang/fr_fr.json, en_us.json  noms de la touche et de sa catégorie
@@ -101,7 +102,9 @@ Appels Baritone : `BaritoneAPI.getProvider().getPrimaryBaritone()` puis
 Mise en œuvre (étape 6) :
 - `/` et `/monocraft.woff2` sans code ; tout `/api/...` exige `X-Token` (401 sinon, 429 si bloqué, 403 si Host refusé).
 - Code **manquant** : 401 sans compter d'essai. Code **faux** : compté ; au 10e, IP bloquée 1 min (même avec le bon code). Code juste : compteur remis à zéro.
-- Le code n'est jamais écrit dans `latest.log`, seulement dans le chat (lien cliquable à chaque entrée dans un monde).
+- Le code n'est **jamais** écrit dans `latest.log`. Attention : Minecraft recopie le texte du chat dans le journal,
+  donc le message du chat (à chaque entrée dans un monde et après « Nouveau code ») montre seulement
+  `[Ouvrir la page]` (ClickEvent.OpenUrl) et `[Copier le lien]` (ClickEvent.CopyToClipboard) : l'URL n'est que dans le clic.
 - En-têtes ajoutés partout : `Content-Security-Policy` (rien d'extérieur, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `nosniff`.
 - La page retire `?t=` de la barre d'adresse, garde le code dans `sessionStorage`, et **arrête d'interroger** le mod après un 401 (sinon elle se ferait bloquer) ; bouton « Réessayer ».
 
@@ -130,6 +133,28 @@ La liste des réglages de la page (`REGLAGES` dans `index.html`) doit rester ide
 - Les listes de minerais (`CommandBuilder.Ore`) et de réglages (`ToggleSettings`) sont vérifiées par des tests
   contre celles de `index.html`.
 Pas de navigateur intégré (MCEF écarté).
+
+## Accès téléphone (étape 8)
+
+- Option **désactivée à chaque lancement** (non sauvegardée) : `BaritoneWebMod.setPhoneAccess` redémarre le serveur
+  sur `0.0.0.0` (oui) ou `127.0.0.1` (non).
+- QR code `io.nayuki:qrcodegen` 1.8.0 (`implementation` + `include`), niveau de correction **LOW** (écran : 33 modules,
+  gros carrés), dessiné avec `graphics.fill` sur fond blanc avec une marge de 2 modules.
+- « Nouveau code » : nouveau jeton + nouveau lien dans le chat ; les pages déjà ouvertes reçoivent 401.
+- Si le PC a plusieurs IP : bouton « Autre adresse ».
+
+## Tester dans le vrai jeu (conteneur cloud)
+
+Testé en vrai le 03/12/2026 (menu, page PC et téléphone, QR code décodé, Nouveau code, Host refusé) :
+1. Monde de test : serveur officiel 26.3 (`eula=true` accepté **avec l'accord explicite de l'utilisateur**),
+   `level-type=minecraft:flat`, copié dans `run/saves/Test` (`run/` est ignoré par Git).
+2. `Xvfb :99 -screen 0 1280x720x24 +extension GLX +render`, puis
+   `DISPLAY=:99 SDL_VIDEO_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1 ./gradlew runClient --args="--quickPlaySingleplayer Test --width 1280 --height 720"`
+   (Minecraft 26.3 ouvre sa fenêtre avec SDL : sans EGL forcé, « Couldn't find matching GLX visual »).
+3. Au premier lancement, cliquer « Continue » sur l'écran d'accessibilité.
+4. `xdotool` (clavier/souris), `import -window root` (captures), `zbarimg` (lire le QR code).
+Baritone est ajouté au lancement de test par `localRuntime` (jamais dans le jar du mod).
+Hôte réseau en plus pour les ressources du jeu : `resources.download.minecraft.net`.
 
 ## Multi-versions
 
