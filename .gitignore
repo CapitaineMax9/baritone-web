@@ -38,3 +38,6 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+
+# journaux créés par les tests (log4j de Minecraft)
+logs/
