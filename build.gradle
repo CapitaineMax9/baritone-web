@@ -23,6 +23,15 @@ dependencies {
 
 	// Baritone : seulement pour compiler, le joueur installe le jar lui-même dans .minecraft/mods
 	compileOnly "cabaletta:baritone-api-fabric:${project.baritone_version}"
+
+	// Tests (serveur web, JSON) : ne dépendent pas du jeu
+	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
 }
 
 processResources {

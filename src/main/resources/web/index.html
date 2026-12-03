@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baritone Web</title>
+</head>
+<body>
+<!-- Page provisoire : la vraie interface arrive à l'étape 5. -->
+<h1>Baritone Web</h1>
+<pre id="etat">Chargement…</pre>
+<script>
+async function rafraichir() {
+	try {
+		const r = await fetch('/api/status', { cache: 'no-store' });
+		document.getElementById('etat').textContent = JSON.stringify(await r.json(), null, 2);
+	} catch (e) {
+		document.getElementById('etat').textContent = 'Minecraft non connecté';
+	}
+}
+rafraichir();
+setInterval(rafraichir, 500);
+</script>
+</body>
+</html>

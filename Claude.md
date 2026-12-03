@@ -53,6 +53,8 @@ QR code : bibliothèque `io.nayuki:qrcodegen` (Maven Central), incluse dans le j
 
 Depuis 26.1, Minecraft n'est plus obfusqué : on utilise les **noms officiels Mojang**
 (`Minecraft`, `LocalPlayer`, `Screen`, `KeyMapping`…), pas Yarn (`MinecraftClient`, `ClientPlayerEntity`…).
+Compiler : `./gradlew build` avec Java 25 (dans le conteneur cloud : `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`).
+Tests JUnit (`src/test`) pour tout ce qui ne dépend pas du jeu (serveur web, JSON, sécurité).
 Plugin Gradle : `net.fabricmc.fabric-loom` ; dépendances en `implementation` / `compileOnly` (plus de `mod*`).
 
 ## API HTTP (port 8765)
