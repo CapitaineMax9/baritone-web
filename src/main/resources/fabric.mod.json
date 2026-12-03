@@ -10,6 +10,7 @@
 	"contact": {
 		"sources": "https://github.com/CapitaineMax9/baritone-web"
 	},
+	"license": "MIT",
 	"environment": "client",
 	"entrypoints": {
 		"client": [

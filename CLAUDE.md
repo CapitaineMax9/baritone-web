@@ -6,6 +6,7 @@ Mod Minecraft **Fabric, côté client**, qui pilote **Baritone** via son API, de
 3. un **menu dans le jeu** (touche B), sans passer par le serveur web.
 
 Auteur : **Capitaine_Max** (pseudo à utiliser partout : `authors` de `fabric.mod.json`, README, licence, crédits).
+Licence : **MIT** (fichier `LICENSE`, champ `license` de `fabric.mod.json`).
 Paquet Java : `fr.capitaine_max.baritoneweb` (en minuscules, convention Java).
 
 Langue : code et noms de classes en anglais, textes visibles par l'utilisateur et commentaires en **français**.
