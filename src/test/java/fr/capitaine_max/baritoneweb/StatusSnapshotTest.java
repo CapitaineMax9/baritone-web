@@ -43,6 +43,17 @@ class StatusSnapshotTest {
 	}
 
 	@Test
+	void processusRaccourciQuandIlRepeteLObjectif() {
+		String goal = "GoalBlock{x=0,y=-60,z=0}";
+		assertEquals("Custom Goal", BaritoneState.shortenProcess("Custom Goal " + goal, goal));
+		assertEquals("Mine diamond_ore", BaritoneState.shortenProcess("Mine diamond_ore", goal));
+		assertEquals("Mine", BaritoneState.shortenProcess("Mine", null));
+		assertEquals(null, BaritoneState.shortenProcess(null, goal));
+		// Ne jamais renvoyer un nom vide
+		assertEquals(goal, BaritoneState.shortenProcess(goal, goal));
+	}
+
+	@Test
 	void caracteresSpeciauxEchappes() {
 		BaritoneState state = new BaritoneState(true, "Nom \"bizarre\" \\ <script>", null);
 		JsonObject json = parse(new StatusReader.Snapshot(true, 0, 0, 0, 20f, 20, state));

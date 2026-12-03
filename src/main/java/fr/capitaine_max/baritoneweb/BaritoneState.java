@@ -10,4 +10,16 @@ package fr.capitaine_max.baritoneweb;
  */
 public record BaritoneState(boolean active, String process, String goal) {
 	public static final BaritoneState IDLE = new BaritoneState(false, null, null);
+
+	/**
+	 * Raccourcit le nom du processus quand il répète l'objectif, déjà affiché à part.
+	 * Ex. « Custom Goal GoalBlock{x=0,y=-60,z=0} » -> « Custom Goal ».
+	 */
+	public static String shortenProcess(String process, String goal) {
+		if (process == null || goal == null || goal.isEmpty() || !process.contains(goal)) {
+			return process;
+		}
+		String shortened = process.replace(goal, "").strip();
+		return shortened.isEmpty() ? process : shortened;
+	}
 }

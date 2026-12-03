@@ -109,10 +109,11 @@ public final class BaritoneBridge {
 		if (goal == null && process == baritone.getCustomGoalProcess()) {
 			goal = baritone.getCustomGoalProcess().getGoal();
 		}
+		String goalText = goal == null ? null : goal.toString();
 		return new BaritoneState(
 				pathing.isPathing() || process != null,
-				process == null ? null : process.displayName(),
-				goal == null ? null : goal.toString());
+				process == null ? null : BaritoneState.shortenProcess(process.displayName(), goalText),
+				goalText);
 	}
 
 	// ----- Outils -----
