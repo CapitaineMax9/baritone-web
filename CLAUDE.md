@@ -28,6 +28,7 @@ Menu en jeu (B) ─────────────── direct ───�
 src/main/java/fr/capitaine_max/baritoneweb/
   BaritoneWebMod.java   démarre/arrête le serveur, enregistre la touche B
   BaritoneBridge.java   commandes, stop, réglages, état Baritone (sur le fil du jeu)
+  ToggleSettings.java   liste des réglages Oui/Non (nom Baritone + libellé français), sans dépendance au jeu
   BaritoneState.java    état Baritone (actif, processus, objectif), sans dépendance au jeu
   ActionResult.java     résultat d'une action : ok / erreur / Minecraft non connecté
   CommandValidator.java nettoie et vérifie une commande (sans « # », 256 car. max, une seule ligne)
@@ -69,7 +70,7 @@ Plugin Gradle : `net.fabricmc.fabric-loom` ; dépendances en `implementation` / 
 | `/api/status` | GET | `{"x","y","z","vie","faim","actif","processus","objectif","connecte"}` (hors partie : `{"connecte":false}` ; `processus`/`objectif` à `null` au repos) |
 | `/api/command` | POST | `{"cmd":"mine 64 diamond_ore"}` -> `getCommandManager().execute(cmd)` |
 | `/api/stop` | POST | `getPathingBehavior().cancelEverything()` |
-| `/api/settings` | GET/POST | allowBreak, allowPlace, legitMine, allowSprint, allowParkour |
+| `/api/settings` | GET/POST | allowBreak, allowPlace, legitMine, allowSprint, allowParkour. GET : `{"allowBreak":true,...}` ; POST : `{"allowBreak":false}` (un ou plusieurs, refus si nom inconnu ou valeur non booléenne). Sauvegardé avec `SettingsUtil.save` (comme `#set`), même sans monde chargé |
 
 Réponse des actions (`/api/command`, `/api/stop`) : `{"ok":true}` ou `{"ok":false,"erreur":"..."}`,
 code 200 (réussi), 400 (refusé), 503 (aucun monde chargé), 405 (mauvaise méthode). Corps JSON limité à 4 Ko.
@@ -96,6 +97,11 @@ Onglets : Aller à (x y z / x z / y / bloc, bouton « ma position »), Miner (mi
 Farm (rayon), Suivre (joueur / joueurs / entité / entités), Explorer (x z optionnels), Construire (fichier + x y z),
 Réglages (interrupteurs Oui/Non). En haut : état en direct (`/api/status` toutes les 500 ms).
 Bouton Stop rouge toujours visible (fixé en bas sur téléphone). Si le mod ne répond pas : « Minecraft non connecté ».
+Style : **thème sombre façon Minecraft** (boutons gris biseautés, ombre de texte, couleurs des textes du jeu),
+aucune ressource externe (la page doit marcher sans Internet). Données affichées avec `textContent` uniquement (jamais `innerHTML`).
+Minerais par défaut : diamant (coché), fer, or, charbon, cuivre, redstone, lapis, émeraude (normal + deepslate), quartz du Nether, débris antiques.
+Sous chaque onglet : aperçu de la commande Baritone envoyée. Coordonnées : entiers ou `~`.
+La liste des réglages de la page (`REGLAGES` dans `index.html`) doit rester identique à `ToggleSettings`.
 
 ## Menu en jeu
 

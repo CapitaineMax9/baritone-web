@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -41,6 +42,16 @@ public class BaritoneWebMod implements ClientModInitializer {
 			@Override
 			public CompletableFuture<ActionResult> stop() {
 				return BaritoneBridge.stop();
+			}
+
+			@Override
+			public CompletableFuture<Map<String, Boolean>> settings() {
+				return BaritoneBridge.readSettings();
+			}
+
+			@Override
+			public CompletableFuture<ActionResult> updateSettings(Map<String, Boolean> changes) {
+				return BaritoneBridge.updateSettings(changes);
 			}
 		});
 		try {

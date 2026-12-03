@@ -9,7 +9,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -43,7 +45,20 @@ class WebServerTest {
 			stops++;
 			return CompletableFuture.completedFuture(nextResult);
 		}
+
+		@Override
+		public CompletableFuture<Map<String, Boolean>> settings() {
+			return CompletableFuture.completedFuture(new LinkedHashMap<>(settings));
+		}
+
+		@Override
+		public CompletableFuture<ActionResult> updateSettings(Map<String, Boolean> changes) {
+			settings.putAll(changes);
+			return CompletableFuture.completedFuture(nextResult);
+		}
 	};
+	/** Réglages du faux jeu. */
+	private final Map<String, Boolean> settings = new LinkedHashMap<>(Map.of("allowBreak", true));
 	// Sans proxy : le serveur de test écoute en local.
 	private final HttpClient http = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build();
 	private WebServer server;
@@ -89,6 +104,31 @@ class WebServerTest {
 				HttpRequest.newBuilder(uri).POST(HttpRequest.BodyPublishers.noBody()).build(),
 				HttpResponse.BodyHandlers.ofString());
 		assertEquals(405, r.statusCode());
+	}
+
+	@Test
+	void reglagesLectureEtModification() throws Exception {
+		HttpResponse<String> r = get("/api/settings");
+		assertEquals(200, r.statusCode());
+		assertEquals("{\"allowBreak\":true}", r.body());
+
+		r = post("/api/settings", "{\"allowBreak\":false,\"allowParkour\":true}");
+		assertEquals(200, r.statusCode());
+		assertEquals(Map.of("allowBreak", false, "allowParkour", true), settings);
+	}
+
+	@Test
+	void reglagesInvalidesRefuses() throws Exception {
+		assertEquals(400, post("/api/settings", "{\"toutCasser\":true}").statusCode());
+		assertEquals(400, post("/api/settings", "{\"allowBreak\":\"oui\"}").statusCode());
+		assertEquals(400, post("/api/settings", "{\"allowBreak\":1}").statusCode());
+		assertEquals(400, post("/api/settings", "{}").statusCode());
+		assertEquals(400, post("/api/settings", "pas du json").statusCode());
+		// Un réglage valide + un invalide : rien n'est modifié
+		assertEquals(400, post("/api/settings", "{\"allowBreak\":false,\"x\":true}").statusCode());
+		assertEquals(Map.of("allowBreak", true), settings);
+		assertEquals(405, http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.getPort() + "/api/settings"))
+				.DELETE().build(), HttpResponse.BodyHandlers.ofString()).statusCode());
 	}
 
 	@Test

@@ -2,24 +2,907 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1b1b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
 <title>Baritone Web</title>
+<style>
+/* ===== Couleurs (palette des textes Minecraft) ===== */
+:root {
+	--fond: #1b1b1b;
+	--panneau: #2c2c2c;
+	--panneau-clair: #3a3a3a;
+	--bord-clair: #5a5a5a;
+	--bord-sombre: #0e0e0e;
+	--texte: #ffffff;
+	--gris: #aaaaaa;
+	--gris-fonce: #707070;
+	--vert: #55ff55;
+	--rouge: #ff5555;
+	--jaune: #ffff55;
+	--or: #ffaa00;
+	--aqua: #55ffff;
+	--ombre: #3f3f3f;
+	--police: "Minecraftia", "Minecraft", ui-monospace, "Cascadia Mono", "Consolas", "Menlo", monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+	margin: 0;
+	color: var(--texte);
+	font-family: var(--police);
+	font-size: 15px;
+	line-height: 1.4;
+	/* Fond « terre sombre » en damier, sans image */
+	background-color: var(--fond);
+	background-image:
+		repeating-conic-gradient(#202020 0% 25%, #191919 0% 50%);
+	background-size: 32px 32px;
+	-webkit-font-smoothing: none;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+/* Texte avec l'ombre portée typique de Minecraft */
+.mc-texte, h1, h2, .btn, .onglet, .badge { text-shadow: 2px 2px 0 var(--ombre); }
+
+/* ===== En-tête : état + Stop ===== */
+.entete {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	background: rgba(20, 20, 20, 0.96);
+	border-bottom: 3px solid var(--bord-sombre);
+	box-shadow: inset 0 -2px 0 var(--bord-clair);
+	padding: 10px 16px;
+}
+.entete-ligne {
+	max-width: 1000px;
+	margin: 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+h1 {
+	margin: 0;
+	font-size: 20px;
+	color: var(--or);
+	letter-spacing: 1px;
+	white-space: nowrap;
+}
+.etat {
+	flex: 1;
+	display: grid;
+	/* PC : ligne 1 = connexion, position, vie, faim ; ligne 2 = Baritone, objectif */
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
+	gap: 4px 16px;
+	font-size: 13px;
+	min-width: 0;
+}
+.etat .ligne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etat .lib { color: var(--gris); }
+.etat .large { grid-column: span 2; }
+.badge { font-weight: bold; }
+.badge.ok { color: var(--vert); }
+.badge.attente { color: var(--jaune); }
+.badge.ko { color: var(--rouge); }
+.coeurs, .faim { letter-spacing: -1px; font-size: 14px; }
+.coeur { color: var(--rouge); }
+.coeur.vide { color: #3d3d3d; }
+.coeur.moitie {
+	background: linear-gradient(90deg, var(--rouge) 50%, #3d3d3d 50%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+.cuisse { color: #c98a4b; }
+.cuisse.vide { color: #3d3d3d; }
+.cuisse.moitie {
+	background: linear-gradient(90deg, #c98a4b 50%, #3d3d3d 50%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+.actif { color: var(--vert); }
+.repos { color: var(--gris); }
+.objectif { color: var(--aqua); }
+
+/* ===== Boutons façon Minecraft ===== */
+.btn {
+	font-family: var(--police);
+	font-size: 15px;
+	color: var(--texte);
+	background: #6d6d6d;
+	border: 2px solid #000;
+	box-shadow: inset 2px 2px 0 #a9a9a9, inset -2px -3px 0 #3c3c3c;
+	padding: 9px 16px 10px;
+	cursor: pointer;
+	min-height: 42px;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+}
+.btn:hover, .btn:focus-visible {
+	background: #7e88c6;
+	box-shadow: inset 2px 2px 0 #b7c0f5, inset -2px -3px 0 #45508a;
+	outline: none;
+	border-color: #fff;
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled {
+	color: var(--gris-fonce);
+	background: #2e2e2e;
+	box-shadow: none;
+	border-color: #000;
+	cursor: not-allowed;
+	text-shadow: none;
+}
+.btn.principal { background: #4b8a3a; box-shadow: inset 2px 2px 0 #7fc46b, inset -2px -3px 0 #2c5421; }
+.btn.principal:hover, .btn.principal:focus-visible { background: #5aa546; }
+.btn-stop {
+	background: #b3171c;
+	box-shadow: inset 2px 2px 0 #f2595d, inset -2px -3px 0 #5e080b;
+	font-size: 18px;
+	font-weight: bold;
+	letter-spacing: 2px;
+	padding: 10px 26px;
+	white-space: nowrap;
+}
+.btn-stop:hover, .btn-stop:focus-visible { background: #d42127; box-shadow: inset 2px 2px 0 #ff8a8d, inset -2px -3px 0 #6b0a0d; }
+
+/* ===== Onglets ===== */
+.onglets {
+	max-width: 1000px;
+	margin: 16px auto 0;
+	padding: 0 16px;
+	display: flex;
+	gap: 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.onglets::-webkit-scrollbar { display: none; }
+.onglet {
+	font-family: var(--police);
+	font-size: 14px;
+	color: var(--gris);
+	background: #262626;
+	border: 2px solid #000;
+	border-bottom: none;
+	box-shadow: inset 2px 2px 0 #4a4a4a;
+	padding: 9px 14px;
+	cursor: pointer;
+	white-space: nowrap;
+	-webkit-tap-highlight-color: transparent;
+}
+.onglet[aria-selected="true"] {
+	color: var(--jaune);
+	background: var(--panneau);
+	box-shadow: inset 2px 2px 0 var(--bord-clair);
+}
+.onglet:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+/* ===== Panneaux ===== */
+main {
+	max-width: 1000px;
+	margin: 0 auto;
+	padding: 0 16px 24px;
+}
+.panneau {
+	background: var(--panneau);
+	border: 2px solid #000;
+	box-shadow: inset 3px 3px 0 var(--bord-clair), inset -3px -3px 0 var(--bord-sombre);
+	padding: 18px;
+}
+.panneau[hidden] { display: none; }
+h2 { margin: 0 0 4px; font-size: 18px; color: var(--jaune); }
+.aide { margin: 0 0 14px; color: var(--gris); font-size: 13px; }
+
+.champs { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.champ { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.champ.large { flex: 1 1 240px; }
+.champ label { color: var(--gris); font-size: 13px; }
+input[type="text"] {
+	font-family: var(--police);
+	font-size: 16px; /* 16px : pas de zoom automatique sur iPhone */
+	color: var(--texte);
+	background: #000;
+	border: 2px solid #a0a0a0;
+	padding: 8px 10px;
+	width: 120px;
+	border-radius: 0;
+	-webkit-appearance: none;
+	appearance: none;
+}
+.champ.large input[type="text"] { width: 100%; }
+input[type="text"]:focus { outline: none; border-color: #fff; }
+input[type="text"]::placeholder { color: #555; }
+input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* Choix d'un mode (Aller à, Suivre) */
+.modes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.modes .btn { font-size: 14px; padding: 7px 12px; min-height: 38px; }
+.modes .btn[aria-pressed="true"] {
+	background: #2f2f2f;
+	color: var(--jaune);
+	border-color: #fff;
+	box-shadow: inset 2px 2px 0 #1a1a1a, inset -2px -2px 0 #555;
+}
+
+/* Aperçu de la commande envoyée */
+.apercu {
+	margin-top: 14px;
+	padding: 8px 10px;
+	background: #111;
+	border: 2px solid #000;
+	font-size: 13px;
+	color: var(--gris);
+	word-break: break-word;
+}
+.apercu code { font-family: var(--police); color: var(--aqua); }
+.apercu.erreur { color: var(--or); }
+
+/* Minerais */
+.minerais {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 8px;
+	margin-bottom: 14px;
+}
+.minerai {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	background: #1f1f1f;
+	border: 2px solid #000;
+	box-shadow: inset 2px 2px 0 #3a3a3a;
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.minerai input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.case {
+	width: 20px; height: 20px; flex: none;
+	background: #000;
+	border: 2px solid #a0a0a0;
+	display: grid; place-items: center;
+	color: var(--vert);
+	font-size: 14px;
+	line-height: 1;
+}
+.minerai input:checked + .case::after { content: "✔"; }
+.minerai input:focus-visible + .case { border-color: #fff; }
+.minerai:has(input:checked) { background: #24301f; box-shadow: inset 2px 2px 0 #3e5a33; }
+.pierre {
+	width: 22px; height: 22px; flex: none;
+	background: #7d7d7d;
+	border: 2px solid #000;
+	position: relative;
+	image-rendering: pixelated;
+}
+/* Petites taches de minerai dessinées en CSS (couleur dans --c) */
+.pierre::before, .pierre::after {
+	content: "";
+	position: absolute;
+	width: 6px; height: 6px;
+	background: var(--c);
+}
+.pierre::before { top: 3px; left: 3px; box-shadow: 8px 6px 0 var(--c); }
+.pierre::after { bottom: 2px; left: 4px; }
+.pierre.nether { background: #6b2a2a; }
+.pierre.debris { background: #5b3d33; }
+
+/* Réglages Oui/Non */
+.reglages { display: grid; gap: 8px; max-width: 640px; }
+.reglage { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 12px; }
+.reglage .val { flex: none; }
+.reglage .val.oui { color: var(--vert); }
+.reglage .val.non { color: var(--rouge); }
+
+/* Message de retour (commande envoyée / erreur) */
+.toast {
+	position: fixed;
+	left: 50%;
+	bottom: 24px;
+	transform: translateX(-50%);
+	max-width: min(90vw, 560px);
+	padding: 10px 16px;
+	background: rgba(16, 16, 16, 0.95);
+	border: 2px solid #000;
+	box-shadow: inset 2px 2px 0 #4a4a4a;
+	z-index: 30;
+	font-size: 14px;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity .2s;
+}
+.toast.visible { opacity: 1; }
+.toast.ok { color: var(--vert); }
+.toast.ko { color: var(--rouge); }
+
+/* ===== Téléphone ===== */
+@media (max-width: 700px) {
+	body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+	.entete { position: static; padding-top: calc(10px + env(safe-area-inset-top)); }
+	.entete-ligne { flex-direction: column; align-items: stretch; gap: 8px; }
+	h1 { font-size: 18px; }
+	.etat { grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12px; }
+	.etat .large, .etat .pos-ligne { grid-column: 1 / -1; }
+	.minerais { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+	.minerai { padding: 8px; gap: 8px; }
+	/* Stop fixé en bas de l'écran */
+	.btn-stop {
+		position: fixed;
+		left: 16px; right: 16px;
+		bottom: calc(12px + env(safe-area-inset-bottom));
+		z-index: 20;
+		min-height: 58px;
+		font-size: 20px;
+	}
+	.toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+	/* Onglets sur plusieurs lignes : tous visibles sans défiler */
+	.onglets { margin-top: 12px; flex-wrap: wrap; overflow: visible; gap: 6px; margin-bottom: 8px; }
+	.onglet { border-bottom: 2px solid #000; flex: 1 1 auto; text-align: center; }
+	.panneau { padding: 14px; }
+	input[type="text"] { width: 96px; }
+	.actions .btn { flex: 1 1 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.toast { transition: none; }
+}
+</style>
 </head>
 <body>
-<!-- Page provisoire : la vraie interface arrive à l'étape 5. -->
-<h1>Baritone Web</h1>
-<pre id="etat">Chargement…</pre>
+
+<header class="entete">
+	<div class="entete-ligne">
+		<h1>Baritone Web</h1>
+		<div class="etat" aria-live="polite">
+			<div class="ligne"><span id="badge" class="badge attente">● Connexion…</span></div>
+			<div class="ligne pos-ligne"><span class="lib">Position </span><span id="pos">—</span></div>
+			<div class="ligne"><span class="lib">Vie </span><span id="vie" class="coeurs">—</span></div>
+			<div class="ligne"><span class="lib">Faim </span><span id="faim" class="faim">—</span></div>
+			<div class="ligne large"><span class="lib">Baritone </span><span id="baritone" class="repos">—</span></div>
+			<div class="ligne large"><span class="lib">Objectif </span><span id="objectif" class="objectif">—</span></div>
+		</div>
+		<button type="button" id="stop" class="btn btn-stop" title="Arrêter tout ce que fait Baritone">STOP</button>
+	</div>
+</header>
+
+<nav class="onglets" role="tablist" aria-label="Actions">
+	<button type="button" class="onglet" role="tab" data-onglet="aller" aria-selected="true">Aller à</button>
+	<button type="button" class="onglet" role="tab" data-onglet="miner" aria-selected="false">Miner</button>
+	<button type="button" class="onglet" role="tab" data-onglet="farm" aria-selected="false">Farm</button>
+	<button type="button" class="onglet" role="tab" data-onglet="suivre" aria-selected="false">Suivre</button>
+	<button type="button" class="onglet" role="tab" data-onglet="explorer" aria-selected="false">Explorer</button>
+	<button type="button" class="onglet" role="tab" data-onglet="construire" aria-selected="false">Construire</button>
+	<button type="button" class="onglet" role="tab" data-onglet="reglages" aria-selected="false">Réglages</button>
+</nav>
+
+<main>
+	<!-- ===== Aller à ===== -->
+	<section class="panneau" id="p-aller" role="tabpanel">
+		<h2>Aller à</h2>
+		<p class="aide">Les coordonnées acceptent « ~ » comme dans Minecraft (ex. <code>~</code> ou <code>~-10</code>).</p>
+		<div class="modes" data-groupe="aller">
+			<button type="button" class="btn" data-mode="xyz" aria-pressed="true">X Y Z</button>
+			<button type="button" class="btn" data-mode="xz" aria-pressed="false">X Z</button>
+			<button type="button" class="btn" data-mode="y" aria-pressed="false">Hauteur Y</button>
+			<button type="button" class="btn" data-mode="bloc" aria-pressed="false">Un bloc</button>
+		</div>
+		<div class="champs">
+			<div class="champ" data-pour="xyz xz"><label for="aller-x">X</label><input type="text" id="aller-x" inputmode="text" autocomplete="off" placeholder="100"></div>
+			<div class="champ" data-pour="xyz y"><label for="aller-y">Y</label><input type="text" id="aller-y" inputmode="text" autocomplete="off" placeholder="64"></div>
+			<div class="champ" data-pour="xyz xz"><label for="aller-z">Z</label><input type="text" id="aller-z" inputmode="text" autocomplete="off" placeholder="-250"></div>
+			<div class="champ large" data-pour="bloc"><label for="aller-bloc">Bloc (le plus proche)</label><input type="text" id="aller-bloc" list="liste-blocs" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="crafting_table"></div>
+		</div>
+		<div class="actions">
+			<button type="button" class="btn" id="aller-mapos" data-ma-position>Ma position</button>
+			<button type="button" class="btn principal" id="aller-go">Y aller</button>
+		</div>
+		<div class="apercu" id="aller-apercu"></div>
+	</section>
+
+	<!-- ===== Miner ===== -->
+	<section class="panneau" id="p-miner" role="tabpanel" hidden>
+		<h2>Miner</h2>
+		<p class="aide">Coche les minerais à chercher (version normale et deepslate ensemble).</p>
+		<div class="minerais" id="minerais"></div>
+		<div class="champs">
+			<div class="champ"><label for="miner-qte">Quantité (vide = sans limite)</label><input type="text" id="miner-qte" inputmode="numeric" autocomplete="off" placeholder="64"></div>
+		</div>
+		<div class="actions">
+			<button type="button" class="btn principal" id="miner-go">Miner</button>
+		</div>
+		<div class="apercu" id="miner-apercu"></div>
+	</section>
+
+	<!-- ===== Farm ===== -->
+	<section class="panneau" id="p-farm" role="tabpanel" hidden>
+		<h2>Farm</h2>
+		<p class="aide">Récolte les cultures mûres et replante autour de toi.</p>
+		<div class="champs">
+			<div class="champ"><label for="farm-rayon">Rayon en blocs (vide = partout)</label><input type="text" id="farm-rayon" inputmode="numeric" autocomplete="off" placeholder="30"></div>
+		</div>
+		<div class="actions">
+			<button type="button" class="btn principal" id="farm-go">Farmer</button>
+		</div>
+		<div class="apercu" id="farm-apercu"></div>
+	</section>
+
+	<!-- ===== Suivre ===== -->
+	<section class="panneau" id="p-suivre" role="tabpanel" hidden>
+		<h2>Suivre</h2>
+		<div class="modes" data-groupe="suivre">
+			<button type="button" class="btn" data-mode="joueur" aria-pressed="true">Un joueur</button>
+			<button type="button" class="btn" data-mode="joueurs" aria-pressed="false">Tous les joueurs</button>
+			<button type="button" class="btn" data-mode="entite" aria-pressed="false">Une entité</button>
+			<button type="button" class="btn" data-mode="entites" aria-pressed="false">Toutes les entités</button>
+		</div>
+		<div class="champs">
+			<div class="champ large" data-pour="joueur"><label for="suivre-joueur">Pseudo(s), séparés par des espaces</label><input type="text" id="suivre-joueur" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Steve Alex"></div>
+			<div class="champ large" data-pour="entite"><label for="suivre-entite">Type(s) d'entité, séparés par des espaces</label><input type="text" id="suivre-entite" list="liste-entites" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="cow"></div>
+		</div>
+		<div class="actions">
+			<button type="button" class="btn principal" id="suivre-go">Suivre</button>
+		</div>
+		<div class="apercu" id="suivre-apercu"></div>
+	</section>
+
+	<!-- ===== Explorer ===== -->
+	<section class="panneau" id="p-explorer" role="tabpanel" hidden>
+		<h2>Explorer</h2>
+		<p class="aide">Explore le monde au hasard pour charger de nouveaux chunks. X et Z sont facultatifs (point de départ).</p>
+		<div class="champs">
+			<div class="champ"><label for="explorer-x">X (facultatif)</label><input type="text" id="explorer-x" autocomplete="off" placeholder="0"></div>
+			<div class="champ"><label for="explorer-z">Z (facultatif)</label><input type="text" id="explorer-z" autocomplete="off" placeholder="0"></div>
+		</div>
+		<div class="actions">
+			<button type="button" class="btn" id="explorer-mapos" data-ma-position>Ma position</button>
+			<button type="button" class="btn principal" id="explorer-go">Explorer</button>
+		</div>
+		<div class="apercu" id="explorer-apercu"></div>
+	</section>
+
+	<!-- ===== Construire ===== -->
+	<section class="panneau" id="p-construire" role="tabpanel" hidden>
+		<h2>Construire</h2>
+		<p class="aide">Construit un schéma du dossier <code>.minecraft/schematics</code>. Position facultative (sinon : ta position).</p>
+		<div class="champs">
+			<div class="champ large"><label for="construire-fichier">Fichier (sans espace)</label><input type="text" id="construire-fichier" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="maison"></div>
+		</div>
+		<div class="champs">
+			<div class="champ"><label for="construire-x">X</label><input type="text" id="construire-x" autocomplete="off" placeholder="100"></div>
+			<div class="champ"><label for="construire-y">Y</label><input type="text" id="construire-y" autocomplete="off" placeholder="64"></div>
+			<div class="champ"><label for="construire-z">Z</label><input type="text" id="construire-z" autocomplete="off" placeholder="-250"></div>
+		</div>
+		<div class="actions">
+			<button type="button" class="btn" id="construire-mapos" data-ma-position>Ma position</button>
+			<button type="button" class="btn principal" id="construire-go">Construire</button>
+		</div>
+		<div class="apercu" id="construire-apercu"></div>
+	</section>
+
+	<!-- ===== Réglages ===== -->
+	<section class="panneau" id="p-reglages" role="tabpanel" hidden>
+		<h2>Réglages</h2>
+		<p class="aide">Appuie sur un réglage pour passer de Oui à Non. Ils sont sauvegardés comme avec <code>#set</code>.</p>
+		<div class="reglages" id="reglages"></div>
+	</section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<datalist id="liste-blocs">
+	<option value="crafting_table"><option value="furnace"><option value="chest"><option value="ender_chest">
+	<option value="bed"><option value="nether_portal"><option value="end_portal_frame"><option value="village_bell">
+	<option value="diamond_ore"><option value="iron_ore"><option value="water"><option value="lava">
+</datalist>
+<datalist id="liste-entites">
+	<option value="cow"><option value="pig"><option value="sheep"><option value="chicken"><option value="horse">
+	<option value="villager"><option value="wolf"><option value="cat"><option value="zombie"><option value="skeleton">
+</datalist>
+
 <script>
-async function rafraichir() {
+"use strict";
+
+// ===== Jeton d'accès : lu dans ?t=, puis gardé pour l'onglet =====
+const jeton = (() => {
+	const params = new URLSearchParams(location.search);
+	let t = params.get("t");
 	try {
-		const r = await fetch('/api/status', { cache: 'no-store' });
-		document.getElementById('etat').textContent = JSON.stringify(await r.json(), null, 2);
-	} catch (e) {
-		document.getElementById('etat').textContent = 'Minecraft non connecté';
+		if (t) sessionStorage.setItem("baritoneweb-jeton", t);
+		else t = sessionStorage.getItem("baritoneweb-jeton");
+	} catch (e) { /* navigation privée : on garde seulement la variable */ }
+	if (params.has("t")) {
+		// On retire le jeton de la barre d'adresse (historique, captures d'écran…)
+		history.replaceState(null, "", location.pathname);
+	}
+	return t || "";
+})();
+
+const $ = (id) => document.getElementById(id);
+
+// ===== Appels à l'API =====
+async function api(chemin, corps) {
+	const options = { method: corps === undefined ? "GET" : "POST", headers: { "X-Token": jeton }, cache: "no-store" };
+	if (corps !== undefined) {
+		options.headers["Content-Type"] = "application/json";
+		options.body = JSON.stringify(corps);
+	}
+	const ctrl = new AbortController();
+	const minuterie = setTimeout(() => ctrl.abort(), 8000);
+	options.signal = ctrl.signal;
+	try {
+		return await fetch(chemin, options);
+	} finally {
+		clearTimeout(minuterie);
 	}
 }
-rafraichir();
-setInterval(rafraichir, 500);
+
+/** Envoie une action et affiche le résultat. */
+async function action(chemin, corps, messageOk) {
+	let r;
+	try {
+		r = await api(chemin, corps);
+	} catch (e) {
+		toast("Minecraft non connecté", false);
+		return false;
+	}
+	if (r.status === 401 || r.status === 403) {
+		toast("Code d'accès invalide : rouvre le lien du chat ou rescanne le QR code", false);
+		return false;
+	}
+	if (r.status === 429) {
+		toast("Trop d'essais avec un mauvais code : réessaie dans une minute", false);
+		return false;
+	}
+	let rep = {};
+	try { rep = await r.json(); } catch (e) { /* réponse non JSON */ }
+	if (r.ok && rep.ok) {
+		toast(messageOk, true);
+		return true;
+	}
+	toast(rep.erreur || ("Erreur " + r.status), false);
+	return false;
+}
+
+function envoyerCommande(cmd) {
+	return action("/api/command", { cmd }, "✔ Envoyé : #" + cmd);
+}
+
+let toastMinuterie;
+function toast(texte, ok) {
+	const el = $("toast");
+	el.textContent = texte;
+	el.className = "toast visible " + (ok ? "ok" : "ko");
+	clearTimeout(toastMinuterie);
+	toastMinuterie = setTimeout(() => el.classList.remove("visible"), 3500);
+}
+
+// ===== État en direct (toutes les 500 ms) =====
+let dernierEtat = null;
+
+function badge(texte, classe) {
+	const b = $("badge");
+	b.textContent = "● " + texte;
+	b.className = "badge " + classe;
+}
+
+/** 10 symboles (cœurs ou cuisses) pour une valeur de 0 à 20. */
+function barre(el, valeur, symbole, classe) {
+	el.replaceChildren();
+	const v = Math.max(0, Math.min(20, valeur));
+	for (let i = 0; i < 10; i++) {
+		const s = document.createElement("span");
+		const reste = v - i * 2;
+		s.className = classe + (reste >= 2 ? "" : reste >= 1 ? " moitie" : " vide");
+		s.textContent = symbole;
+		el.appendChild(s);
+	}
+	el.title = (Math.round(v * 10) / 10) + " / 20";
+}
+
+function afficherEtat(e, texteBadge, classeBadge) {
+	dernierEtat = e && e.connecte ? e : null;
+	badge(texteBadge, classeBadge);
+	const enJeu = dernierEtat !== null;
+	if (!enJeu) {
+		$("pos").textContent = "—";
+		$("vie").replaceChildren("—");
+		$("faim").replaceChildren("—");
+		$("baritone").textContent = "—";
+		$("baritone").className = "repos";
+		$("objectif").textContent = "—";
+	} else {
+		// Coordonnées du bloc (comme « Block » dans l'écran F3)
+		$("pos").textContent = "X " + Math.floor(e.x) + " Y " + Math.floor(e.y) + " Z " + Math.floor(e.z);
+		$("pos").title = $("pos").textContent;
+		barre($("vie"), e.vie, "♥", "coeur");
+		barre($("faim"), e.faim, "◆", "cuisse");
+		if (e.actif) {
+			$("baritone").textContent = "Actif" + (e.processus ? " — " + e.processus : "");
+			$("baritone").className = "actif";
+		} else {
+			$("baritone").textContent = "Au repos";
+			$("baritone").className = "repos";
+		}
+		$("objectif").textContent = e.objectif || "—";
+		// Texte complet au survol si la ligne est coupée
+		$("baritone").title = $("baritone").textContent;
+		$("objectif").title = $("objectif").textContent;
+	}
+	document.querySelectorAll("[data-ma-position]").forEach((b) => { b.disabled = !enJeu; });
+}
+
+async function rafraichir() {
+	try {
+		const r = await api("/api/status");
+		if (r.status === 401 || r.status === 403) {
+			afficherEtat(null, "Code d'accès invalide", "ko");
+		} else if (r.status === 429) {
+			afficherEtat(null, "Bloqué 1 minute (trop d'essais)", "ko");
+		} else if (!r.ok) {
+			afficherEtat(null, "Minecraft non connecté", "ko");
+		} else {
+			const e = await r.json();
+			if (e.connecte) afficherEtat(e, "Connecté", "ok");
+			else afficherEtat(e, "Pas en partie", "attente");
+		}
+	} catch (err) {
+		afficherEtat(null, "Minecraft non connecté", "ko");
+	} finally {
+		setTimeout(rafraichir, 500);
+	}
+}
+
+// ===== Onglets =====
+const onglets = document.querySelectorAll(".onglet");
+onglets.forEach((o) => o.addEventListener("click", () => ouvrirOnglet(o.dataset.onglet)));
+
+function ouvrirOnglet(nom) {
+	onglets.forEach((o) => o.setAttribute("aria-selected", String(o.dataset.onglet === nom)));
+	document.querySelectorAll(".panneau").forEach((p) => { p.hidden = p.id !== "p-" + nom; });
+	if (nom === "reglages") chargerReglages();
+	try { sessionStorage.setItem("baritoneweb-onglet", nom); } catch (e) { /* rien */ }
+}
+
+// ===== Vérification des saisies =====
+const val = (id) => $(id).value.trim();
+const estCoord = (v) => /^(~(-?\d+)?|-?\d{1,8})$/.test(v);
+const estEntierPositif = (v) => /^\d{1,6}$/.test(v);
+const estNom = (v) => /^[a-z0-9_.\-]+(:[a-z0-9_.\/\-]+)?$/.test(v);
+const estPseudo = (v) => /^[A-Za-z0-9_]{1,16}$/.test(v);
+const mots = (v) => v.split(/\s+/).filter(Boolean);
+
+/** Chaque constructeur renvoie { cmd } ou { erreur }. */
+const constructeurs = {
+	aller() {
+		const mode = modes.aller;
+		if (mode === "bloc") {
+			const b = val("aller-bloc").toLowerCase();
+			if (!b) return { erreur: "Indique un bloc (ex. crafting_table)" };
+			if (!estNom(b)) return { erreur: "Nom de bloc invalide (lettres minuscules, chiffres, _ )" };
+			return { cmd: "goto " + b };
+		}
+		const noms = { xyz: ["x", "y", "z"], xz: ["x", "z"], y: ["y"] }[mode];
+		const valeurs = [];
+		for (const n of noms) {
+			const v = val("aller-" + n);
+			if (!v) return { erreur: "Indique " + noms.map((m) => m.toUpperCase()).join(", ") };
+			if (!estCoord(v)) return { erreur: n.toUpperCase() + " doit être un nombre entier ou ~" };
+			valeurs.push(v);
+		}
+		return { cmd: "goto " + valeurs.join(" ") };
+	},
+	miner() {
+		const ids = [];
+		document.querySelectorAll("#minerais input:checked").forEach((c) => ids.push(...c.value.split(" ")));
+		if (ids.length === 0) return { erreur: "Coche au moins un minerai" };
+		const q = val("miner-qte");
+		if (q && !estEntierPositif(q)) return { erreur: "La quantité doit être un nombre entier positif" };
+		return { cmd: "mine " + (q && q !== "0" ? q + " " : "") + ids.join(" ") };
+	},
+	farm() {
+		const r = val("farm-rayon");
+		if (r && !estEntierPositif(r)) return { erreur: "Le rayon doit être un nombre entier positif" };
+		return { cmd: "farm" + (r && r !== "0" ? " " + r : "") };
+	},
+	suivre() {
+		const mode = modes.suivre;
+		if (mode === "joueurs") return { cmd: "follow players" };
+		if (mode === "entites") return { cmd: "follow entities" };
+		if (mode === "joueur") {
+			const p = mots(val("suivre-joueur"));
+			if (p.length === 0) return { erreur: "Indique au moins un pseudo" };
+			if (!p.every(estPseudo)) return { erreur: "Pseudo invalide (1 à 16 lettres, chiffres ou _)" };
+			return { cmd: "follow player " + p.join(" ") };
+		}
+		const e = mots(val("suivre-entite").toLowerCase());
+		if (e.length === 0) return { erreur: "Indique au moins un type d'entité (ex. cow)" };
+		if (!e.every(estNom)) return { erreur: "Type d'entité invalide (lettres minuscules, chiffres, _ )" };
+		return { cmd: "follow entity " + e.join(" ") };
+	},
+	explorer() {
+		const x = val("explorer-x"), z = val("explorer-z");
+		if (!x && !z) return { cmd: "explore" };
+		if (!x || !z) return { erreur: "Indique X et Z, ou aucun des deux" };
+		if (!estCoord(x) || !estCoord(z)) return { erreur: "X et Z doivent être des nombres entiers ou ~" };
+		return { cmd: "explore " + x + " " + z };
+	},
+	construire() {
+		const f = val("construire-fichier");
+		if (!f) return { erreur: "Indique le nom du fichier" };
+		if (/\s/.test(f) || f.length > 100) return { erreur: "Nom de fichier sans espace (100 caractères max)" };
+		const c = ["x", "y", "z"].map((n) => val("construire-" + n));
+		const remplis = c.filter(Boolean).length;
+		if (remplis === 0) return { cmd: "build " + f };
+		if (remplis !== 3) return { erreur: "Indique X, Y et Z, ou aucun des trois" };
+		if (!c.every(estCoord)) return { erreur: "X, Y et Z doivent être des nombres entiers ou ~" };
+		return { cmd: "build " + f + " " + c.join(" ") };
+	},
+};
+
+/** Met à jour l'aperçu « Commande : #... » sous chaque onglet. */
+function apercus() {
+	for (const nom of Object.keys(constructeurs)) {
+		const el = $(nom + "-apercu");
+		if (!el) continue;
+		const r = constructeurs[nom]();
+		el.replaceChildren();
+		if (r.erreur) {
+			el.className = "apercu erreur";
+			el.textContent = r.erreur;
+		} else {
+			el.className = "apercu";
+			const code = document.createElement("code");
+			code.textContent = "#" + r.cmd;
+			el.append("Commande : ", code);
+		}
+	}
+}
+document.addEventListener("input", apercus);
+document.addEventListener("change", apercus);
+
+for (const nom of Object.keys(constructeurs)) {
+	const bouton = $(nom + "-go");
+	bouton.addEventListener("click", async () => {
+		const r = constructeurs[nom]();
+		if (r.erreur) { toast(r.erreur, false); return; }
+		bouton.disabled = true; // évite les doubles envois
+		try { await envoyerCommande(r.cmd); } finally { bouton.disabled = false; }
+	});
+}
+
+// ===== Modes (Aller à, Suivre) =====
+const modes = {};
+document.querySelectorAll(".modes").forEach((groupe) => {
+	const nom = groupe.dataset.groupe;
+	const boutons = groupe.querySelectorAll("[data-mode]");
+	const choisir = (mode) => {
+		modes[nom] = mode;
+		boutons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+		groupe.closest(".panneau").querySelectorAll("[data-pour]").forEach((c) => {
+			c.hidden = !c.dataset.pour.split(" ").includes(mode);
+		});
+		apercus();
+	};
+	boutons.forEach((b) => b.addEventListener("click", () => choisir(b.dataset.mode)));
+	choisir(boutons[0].dataset.mode);
+});
+
+// ===== « Ma position » : remplit les coordonnées avec celles du joueur =====
+function remplirPosition(prefixe, axes) {
+	if (!dernierEtat) return;
+	for (const a of axes) $(prefixe + "-" + a).value = String(Math.floor(dernierEtat[a]));
+	apercus();
+}
+$("aller-mapos").addEventListener("click", () => remplirPosition("aller", ["x", "y", "z"]));
+$("explorer-mapos").addEventListener("click", () => remplirPosition("explorer", ["x", "z"]));
+$("construire-mapos").addEventListener("click", () => remplirPosition("construire", ["x", "y", "z"]));
+
+// ===== Minerais =====
+const MINERAIS = [
+	{ nom: "Diamant", ids: "diamond_ore deepslate_diamond_ore", c: "#5decf5", coche: true },
+	{ nom: "Fer", ids: "iron_ore deepslate_iron_ore", c: "#d8af93" },
+	{ nom: "Or", ids: "gold_ore deepslate_gold_ore", c: "#fcee4b" },
+	{ nom: "Charbon", ids: "coal_ore deepslate_coal_ore", c: "#1a1a1a" },
+	{ nom: "Cuivre", ids: "copper_ore deepslate_copper_ore", c: "#e0734d" },
+	{ nom: "Redstone", ids: "redstone_ore deepslate_redstone_ore", c: "#ff1a1a" },
+	{ nom: "Lapis-lazuli", ids: "lapis_ore deepslate_lapis_ore", c: "#2457d6" },
+	{ nom: "Émeraude", ids: "emerald_ore deepslate_emerald_ore", c: "#17dd62" },
+	{ nom: "Quartz (Nether)", ids: "nether_quartz_ore", c: "#ece6dc", fond: "nether" },
+	{ nom: "Débris antiques", ids: "ancient_debris", c: "#a07a6a", fond: "debris" },
+];
+for (const m of MINERAIS) {
+	const label = document.createElement("label");
+	label.className = "minerai";
+	const input = document.createElement("input");
+	input.type = "checkbox";
+	input.value = m.ids;
+	input.checked = !!m.coche;
+	const caseEl = document.createElement("span");
+	caseEl.className = "case";
+	const pierre = document.createElement("span");
+	pierre.className = "pierre" + (m.fond ? " " + m.fond : "");
+	pierre.style.setProperty("--c", m.c);
+	const texte = document.createElement("span");
+	texte.textContent = m.nom;
+	label.append(input, caseEl, pierre, texte);
+	$("minerais").appendChild(label);
+}
+
+// ===== Réglages Oui/Non =====
+const REGLAGES = [
+	["allowBreak", "Casser des blocs"],
+	["allowPlace", "Poser des blocs"],
+	["legitMine", "Minage légitime (ne voit pas à travers les murs)"],
+	["allowSprint", "Sprinter"],
+	["allowParkour", "Parkour (sauts entre blocs)"],
+];
+const boutonsReglages = {};
+for (const [cle, libelle] of REGLAGES) {
+	const b = document.createElement("button");
+	b.type = "button";
+	b.className = "btn reglage";
+	b.disabled = true;
+	const lib = document.createElement("span");
+	lib.textContent = libelle;
+	const v = document.createElement("span");
+	v.className = "val";
+	v.textContent = "…";
+	b.append(lib, v);
+	b.addEventListener("click", async () => {
+		const actuel = b.dataset.valeur === "true";
+		b.disabled = true;
+		await action("/api/settings", { [cle]: !actuel }, "✔ " + libelle + " : " + (!actuel ? "Oui" : "Non"));
+		await chargerReglages();
+	});
+	boutonsReglages[cle] = b;
+	$("reglages").appendChild(b);
+}
+
+async function chargerReglages() {
+	let valeurs = null;
+	try {
+		const r = await api("/api/settings");
+		if (r.ok) valeurs = await r.json();
+	} catch (e) { /* Minecraft non connecté */ }
+	for (const [cle] of REGLAGES) {
+		const b = boutonsReglages[cle];
+		const v = b.querySelector(".val");
+		if (!valeurs || typeof valeurs[cle] !== "boolean") {
+			b.disabled = true;
+			v.textContent = "?";
+			v.className = "val";
+			continue;
+		}
+		b.disabled = false;
+		b.dataset.valeur = String(valeurs[cle]);
+		v.textContent = valeurs[cle] ? "Oui" : "Non";
+		v.className = "val " + (valeurs[cle] ? "oui" : "non");
+	}
+}
+
+// ===== Stop =====
+$("stop").addEventListener("click", () => action("/api/stop", {}, "■ Baritone arrêté"));
+
+// ===== Démarrage =====
+(() => {
+	let onglet = "aller";
+	try { onglet = sessionStorage.getItem("baritoneweb-onglet") || "aller"; } catch (e) { /* rien */ }
+	if (!document.querySelector('.onglet[data-onglet="' + onglet + '"]')) onglet = "aller";
+	ouvrirOnglet(onglet);
+	apercus();
+	rafraichir();
+})();
 </script>
 </body>
 </html>

@@ -13,6 +13,8 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -40,6 +42,12 @@ public class WebServer {
 		CompletableFuture<ActionResult> command(String command);
 
 		CompletableFuture<ActionResult> stop();
+
+		/** Valeurs des réglages Oui/Non, dans l'ordre de {@link ToggleSettings#ALL}. */
+		CompletableFuture<Map<String, Boolean>> settings();
+
+		/** Modifie des réglages (noms déjà vérifiés). */
+		CompletableFuture<ActionResult> updateSettings(Map<String, Boolean> changes);
 	}
 
 	private final String host;
@@ -69,6 +77,7 @@ public class WebServer {
 		created.createContext("/api/status", this::handleStatus);
 		created.createContext("/api/command", this::handleCommand);
 		created.createContext("/api/stop", this::handleStop);
+		created.createContext("/api/settings", this::handleSettings);
 
 		executor = Executors.newFixedThreadPool(2, runnable -> {
 			Thread thread = new Thread(runnable, "BaritoneWeb-HTTP");
@@ -156,6 +165,59 @@ public class WebServer {
 				return;
 			}
 			sendResult(exchange, await(backend.stop()));
+		}
+	}
+
+	/**
+	 * GET : {"allowBreak":true,...}
+	 * POST {"allowBreak":false} : modifie un ou plusieurs réglages.
+	 */
+	private void handleSettings(HttpExchange exchange) throws IOException {
+		try (exchange) {
+			String method = exchange.getRequestMethod();
+			if ("GET".equals(method)) {
+				Map<String, Boolean> values;
+				try {
+					values = backend.settings().get(GAME_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					sendResult(exchange, ActionResult.error("Requête interrompue"));
+					return;
+				} catch (TimeoutException e) {
+					sendResult(exchange, ActionResult.error("Minecraft ne répond pas (délai dépassé)"));
+					return;
+				} catch (ExecutionException e) {
+					sendResult(exchange, ActionResult.error("Erreur : " + ActionResult.describe(e.getCause())));
+					return;
+				}
+				JsonObject json = new JsonObject();
+				values.forEach(json::addProperty);
+				sendJson(exchange, 200, json.toString());
+				return;
+			}
+			if (!"POST".equals(method)) {
+				sendText(exchange, 405, "Méthode non autorisée");
+				return;
+			}
+			JsonObject body = readJsonObject(exchange);
+			if (body == null || body.isEmpty()) {
+				sendResult(exchange, ActionResult.error("Requête invalide : JSON attendu, par exemple {\"allowBreak\":false}"));
+				return;
+			}
+			Map<String, Boolean> changes = new LinkedHashMap<>();
+			for (Map.Entry<String, JsonElement> entry : body.entrySet()) {
+				JsonElement value = entry.getValue();
+				if (!ToggleSettings.isKnown(entry.getKey())) {
+					sendResult(exchange, ActionResult.error("Réglage inconnu : " + entry.getKey()));
+					return;
+				}
+				if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+					sendResult(exchange, ActionResult.error("Valeur Oui/Non (true/false) attendue pour " + entry.getKey()));
+					return;
+				}
+				changes.put(entry.getKey(), value.getAsBoolean());
+			}
+			sendResult(exchange, await(backend.updateSettings(changes)));
 		}
 	}
 
