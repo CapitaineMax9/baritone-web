@@ -5,6 +5,9 @@ Mod Minecraft **Fabric, côté client**, qui pilote **Baritone** via son API, de
 2. la **même page sur iPhone** via le Wi-Fi (QR code) ;
 3. un **menu dans le jeu** (touche B), sans passer par le serveur web.
 
+Auteur : **Capitaine_Max** (pseudo à utiliser partout : `authors` de `fabric.mod.json`, README, licence, crédits).
+Paquet Java : `fr.capitaine_max.baritoneweb` (en minuscules, convention Java).
+
 Langue : code et noms de classes en anglais, textes visibles par l'utilisateur et commentaires en **français**.
 
 ## Architecture
@@ -21,7 +24,7 @@ Menu en jeu (B) ─────────────── direct ───�
 ## Fichiers
 
 ```
-src/main/java/fr/gaxan/baritoneweb/
+src/main/java/fr/capitaine_max/baritoneweb/
   BaritoneWebMod.java   démarre/arrête le serveur, enregistre la touche B
   BaritoneBridge.java   commandes, stop, réglages, état Baritone
   StatusReader.java     position, vie, faim + état Baritone -> JSON
