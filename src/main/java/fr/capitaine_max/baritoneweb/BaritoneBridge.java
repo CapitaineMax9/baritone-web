@@ -49,16 +49,21 @@ public final class BaritoneBridge {
 		CompletableFuture<Map<String, Boolean>> future = new CompletableFuture<>();
 		Minecraft.getInstance().execute(() -> {
 			try {
-				Map<String, Boolean> values = new LinkedHashMap<>();
-				for (ToggleSettings.Entry entry : ToggleSettings.ALL) {
-					values.put(entry.key(), toggle(entry.key()).value);
-				}
-				future.complete(values);
+				future.complete(readSettingsNow());
 			} catch (Throwable t) {
 				future.completeExceptionally(t);
 			}
 		});
 		return future;
+	}
+
+	/** Comme {@link #readSettings()}, mais <b>uniquement sur le fil du jeu</b> (menu en jeu). */
+	public static Map<String, Boolean> readSettingsNow() {
+		Map<String, Boolean> values = new LinkedHashMap<>();
+		for (ToggleSettings.Entry entry : ToggleSettings.ALL) {
+			values.put(entry.key(), toggle(entry.key()).value);
+		}
+		return values;
 	}
 
 	/**

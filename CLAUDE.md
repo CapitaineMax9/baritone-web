@@ -38,9 +38,11 @@ src/main/java/fr/capitaine_max/baritoneweb/
   StatusReader.java     position, vie, faim + état Baritone -> JSON
   WebServer.java        com.sun.net.httpserver.HttpServer, routes /api/..., jeton, sécurité
   ControlScreen.java    menu en jeu : état, onglets d'actions, réglages, Stop
+  CommandBuilder.java   construit les commandes du menu (mêmes règles/messages que les constructeurs JS de la page)
   PhoneScreen.java      option Accès téléphone, QR code, bouton Nouveau code
 src/main/resources/
   fabric.mod.json       dépend de fabricloader, fabric-api et baritone
+  assets/baritoneweb/lang/fr_fr.json, en_us.json  noms de la touche et de sa catégorie
   web/index.html        page unique (HTML/CSS/JS inline), adaptée PC et téléphone
   web/monocraft.woff2   police pixel Monocraft réduite aux caractères utiles (servie sur /monocraft.woff2)
   licenses/Monocraft-OFL.txt  licence SIL OFL 1.1 de la police (à garder avec la police)
@@ -118,7 +120,15 @@ La liste des réglages de la page (`REGLAGES` dans `index.html`) doit rester ide
 
 ## Menu en jeu
 
-`ControlScreen` reprend les mêmes éléments avec les widgets Minecraft. `shouldPause()` renvoie `false`.
+`ControlScreen` reprend les mêmes éléments avec les widgets Minecraft. `isPauseScreen()` renvoie `false`
+(c'est le `shouldPause()` de Yarn).
+- Touche **B** (`key.baritoneweb.open`, catégorie `baritoneweb:main`) via `KeyMappingHelper` de Fabric API ;
+  ouvre le menu seulement en partie et si aucun autre écran n'est ouvert (`client.gui.screen() == null`).
+- En 26.3 : écran ouvert avec `client.gui.setScreen(...)`, dessin dans `extractRenderState` / `extractBackground`
+  avec `GuiGraphicsExtractor` (plus de `render(GuiGraphics)`), couleurs en ARGB (`0xFFRRGGBB`).
+- Saisies gardées entre deux ouvertures (état statique). Onglet ouvert et mode choisi = bouton grisé.
+- Les listes de minerais (`CommandBuilder.Ore`) et de réglages (`ToggleSettings`) sont vérifiées par des tests
+  contre celles de `index.html`.
 Pas de navigateur intégré (MCEF écarté).
 
 ## Multi-versions

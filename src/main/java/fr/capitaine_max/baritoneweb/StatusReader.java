@@ -10,6 +10,7 @@ import net.minecraft.client.player.LocalPlayer;
  * prêt à être renvoyé par le serveur web (autre fil) sans toucher au jeu.
  */
 public final class StatusReader {
+	private static volatile Snapshot lastSnapshot = Snapshot.DISCONNECTED;
 	private static volatile String lastJson = Snapshot.DISCONNECTED.toJson();
 	/** Pour n'écrire l'erreur Baritone qu'une fois dans le journal, et pas à chaque tick. */
 	private static boolean baritoneErrorLogged = false;
@@ -21,13 +22,16 @@ public final class StatusReader {
 	public static void update(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null) {
+			lastSnapshot = Snapshot.DISCONNECTED;
 			lastJson = Snapshot.DISCONNECTED.toJson();
 			return;
 		}
-		lastJson = new Snapshot(true,
+		Snapshot snapshot = new Snapshot(true,
 				player.getX(), player.getY(), player.getZ(),
 				player.getHealth(), player.getFoodData().getFoodLevel(),
-				readBaritone()).toJson();
+				readBaritone());
+		lastSnapshot = snapshot;
+		lastJson = snapshot.toJson();
 	}
 
 	private static BaritoneState readBaritone() {
@@ -45,9 +49,14 @@ public final class StatusReader {
 		}
 	}
 
-	/** Dernier état connu, lisible depuis n'importe quel fil. */
+	/** Dernier état connu en JSON, lisible depuis n'importe quel fil. */
 	public static String json() {
 		return lastJson;
+	}
+
+	/** Dernier état connu (menu en jeu). */
+	public static Snapshot snapshot() {
+		return lastSnapshot;
 	}
 
 	/**

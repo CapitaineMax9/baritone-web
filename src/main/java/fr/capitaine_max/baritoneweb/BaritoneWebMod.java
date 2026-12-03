@@ -1,15 +1,19 @@
 package fr.capitaine_max.baritoneweb;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,8 +24,9 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Point d'entrée du mod (côté client uniquement) :
- * démarre le serveur web, met à jour l'état du joueur à chaque tick
- * et affiche le lien de la page dans le chat en entrant dans un monde.
+ * démarre le serveur web, met à jour l'état du joueur à chaque tick,
+ * affiche le lien de la page dans le chat en entrant dans un monde
+ * et ouvre le menu en jeu avec la touche B.
  */
 public class BaritoneWebMod implements ClientModInitializer {
 	public static final String MOD_ID = "baritoneweb";
@@ -30,10 +35,23 @@ public class BaritoneWebMod implements ClientModInitializer {
 	/** Code d'accès de la page web : nouveau à chaque lancement du jeu. */
 	private static final AccessToken TOKEN = new AccessToken();
 	private static WebServer webServer;
+	private static KeyMapping openMenuKey;
 
 	@Override
 	public void onInitializeClient() {
-		ClientTickEvents.END_CLIENT_TICK.register(StatusReader::update);
+		// Touche B (modifiable dans Options > Commandes, catégorie « Baritone Web »)
+		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+		openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.baritoneweb.open", InputConstants.KEY_B, category));
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			StatusReader.update(client);
+			while (openMenuKey.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null) {
+					client.gui.setScreen(new ControlScreen());
+				}
+			}
+		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopWebServer());
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> showLinkInChat(client));
 		startWebServer();

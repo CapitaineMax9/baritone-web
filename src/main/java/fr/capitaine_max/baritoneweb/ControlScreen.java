@@ -1,0 +1,479 @@
+package fr.capitaine_max.baritoneweb;
+
+import fr.capitaine_max.baritoneweb.CommandBuilder.FollowMode;
+import fr.capitaine_max.baritoneweb.CommandBuilder.GotoMode;
+import fr.capitaine_max.baritoneweb.CommandBuilder.Ore;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Checkbox;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
+
+/**
+ * Menu en jeu (touche B) : état en direct, mêmes onglets que la page web, réglages et Stop.
+ * Appelle {@link BaritoneBridge} directement, sans passer par le serveur web.
+ * Ne met pas le jeu en pause.
+ */
+public class ControlScreen extends Screen {
+	// Couleurs ARGB (palette des textes Minecraft)
+	private static final int WHITE = 0xFFFFFFFF;
+	private static final int GRAY = 0xFFAAAAAA;
+	private static final int GREEN = 0xFF55FF55;
+	private static final int RED = 0xFFFF5555;
+	private static final int YELLOW = 0xFFFFFF55;
+	private static final int GOLD = 0xFFFFAA00;
+	private static final int AQUA = 0xFF55FFFF;
+	private static final int PANEL = 0xB0101010;
+
+	private static final int MARGIN = 8;
+	private static final int MAX_CONTENT_WIDTH = 460;
+	private static final int TABS_Y = 42;
+	private static final int CONTENT_Y = 66;
+	private static final int BOX_HEIGHT = 16;
+	private static final int BUTTON_HEIGHT = 20;
+	private static final int MESSAGE_TICKS = 100; // 5 secondes
+
+	/** Onglets, dans le même ordre que la page web. */
+	private enum Tab {
+		GOTO("Aller à"), MINE("Miner"), FARM("Farm"), FOLLOW("Suivre"),
+		EXPLORE("Explorer"), BUILD("Construire"), SETTINGS("Réglages");
+
+		final String label;
+
+		Tab(String label) {
+			this.label = label;
+		}
+	}
+
+	/** Ce qui est saisi : gardé entre deux ouvertures du menu. */
+	private static final class State {
+		Tab tab = Tab.GOTO;
+		GotoMode gotoMode = GotoMode.XYZ;
+		FollowMode followMode = FollowMode.PLAYER;
+		final Map<String, String> fields = new HashMap<>();
+		final Set<Ore> ores = EnumSet.noneOf(Ore.class);
+
+		State() {
+			for (Ore ore : Ore.values()) {
+				if (ore.checkedByDefault) {
+					ores.add(ore);
+				}
+			}
+		}
+
+		String get(String key) {
+			return fields.getOrDefault(key, "");
+		}
+	}
+
+	private static final State STATE = new State();
+
+	/** Texte posé au-dessus d'un champ. */
+	private record Label(int x, int y, String text) {
+	}
+
+	private final List<Label> labels = new ArrayList<>();
+	private final List<Button> positionButtons = new ArrayList<>();
+	private int left;
+	private int contentWidth;
+
+	private String message;
+	private int messageColor;
+	private int messageTicks;
+
+	public ControlScreen() {
+		super(Component.literal("Baritone Web"));
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	// ----- Construction des widgets -----
+
+	@Override
+	protected void init() {
+		labels.clear();
+		positionButtons.clear();
+		contentWidth = Math.min(width - 2 * MARGIN, MAX_CONTENT_WIDTH);
+		left = (width - contentWidth) / 2;
+
+		addTabs();
+		switch (STATE.tab) {
+			case GOTO -> initGoto();
+			case MINE -> initMine();
+			case FARM -> initFarm();
+			case FOLLOW -> initFollow();
+			case EXPLORE -> initExplore();
+			case BUILD -> initBuild();
+			case SETTINGS -> initSettings();
+		}
+
+		int bottom = height - BUTTON_HEIGHT - 4;
+		addRenderableWidget(Button.builder(Component.literal("Fermer"), b -> onClose())
+				.bounds(left, bottom, 70, BUTTON_HEIGHT).build());
+		addRenderableWidget(Button.builder(
+						Component.literal("STOP").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
+						b -> run(BaritoneBridge.stop(), "Baritone arrêté"))
+				.bounds(left + contentWidth - 90, bottom, 90, BUTTON_HEIGHT)
+				.tooltip(Tooltip.create(Component.literal("Arrêter tout ce que fait Baritone")))
+				.build());
+		updatePositionButtons();
+	}
+
+	private void addTabs() {
+		Tab[] tabs = Tab.values();
+		int gap = 2;
+		int tabWidth = (contentWidth - gap * (tabs.length - 1)) / tabs.length;
+		for (int i = 0; i < tabs.length; i++) {
+			Tab tab = tabs[i];
+			Button button = Button.builder(Component.literal(tab.label), b -> {
+						STATE.tab = tab;
+						rebuildWidgets();
+					})
+					.bounds(left + i * (tabWidth + gap), TABS_Y, tabWidth, 18).build();
+			button.active = STATE.tab != tab; // l'onglet ouvert est grisé
+			addRenderableWidget(button);
+		}
+	}
+
+	private void initGoto() {
+		int y = CONTENT_Y;
+		GotoMode[] modes = GotoMode.values();
+		int w = (contentWidth - 3 * 4) / 4;
+		for (int i = 0; i < modes.length; i++) {
+			GotoMode mode = modes[i];
+			Button button = Button.builder(Component.literal(mode.label), b -> {
+				STATE.gotoMode = mode;
+				rebuildWidgets();
+			}).bounds(left + i * (w + 4), y, w, 18).build();
+			button.active = STATE.gotoMode != mode;
+			addRenderableWidget(button);
+		}
+		y += 24;
+		if (STATE.gotoMode == GotoMode.BLOCK) {
+			field("goto.block", "Bloc (le plus proche)", left, y, 200, 100, "crafting_table");
+		} else {
+			int x = left;
+			for (String axis : new String[]{"x", "y", "z"}) {
+				boolean shown = switch (STATE.gotoMode) {
+					case XYZ -> true;
+					case XZ -> !axis.equals("y");
+					default -> axis.equals("y");
+				};
+				if (shown) {
+					field("goto." + axis, axis.toUpperCase(Locale.ROOT), x, y, 70, 10, null);
+					x += 76;
+				}
+			}
+		}
+		y += 32;
+		positionButton(left, y, () -> {
+			StatusReader.Snapshot s = StatusReader.snapshot();
+			STATE.fields.put("goto.x", blockCoord(s.x()));
+			STATE.fields.put("goto.y", blockCoord(s.y()));
+			STATE.fields.put("goto.z", blockCoord(s.z()));
+		});
+		actionButton("Y aller", left + 96, y, () -> CommandBuilder.goTo(STATE.gotoMode,
+				STATE.get("goto.x"), STATE.get("goto.y"), STATE.get("goto.z"), STATE.get("goto.block")));
+	}
+
+	private void initMine() {
+		Ore[] ores = Ore.values();
+		int columns = 5;
+		int colWidth = contentWidth / columns;
+		for (int i = 0; i < ores.length; i++) {
+			Ore ore = ores[i];
+			int x = left + (i % columns) * colWidth;
+			int y = CONTENT_Y + (i / columns) * 20;
+			addRenderableWidget(Checkbox.builder(Component.literal(ore.label), font)
+					.pos(x, y)
+					.maxWidth(colWidth - 4)
+					.selected(STATE.ores.contains(ore))
+					.tooltip(Tooltip.create(Component.literal(ore.ids)))
+					.onValueChange((box, checked) -> {
+						if (checked) {
+							STATE.ores.add(ore);
+						} else {
+							STATE.ores.remove(ore);
+						}
+					})
+					.build());
+		}
+		int y = CONTENT_Y + 46;
+		field("mine.quantity", "Quantité (vide = sans limite)", left, y, 70, 6, "64");
+		actionButton("Miner", left + 80, y + 9, () -> CommandBuilder.mine(STATE.ores, STATE.get("mine.quantity")));
+	}
+
+	private void initFarm() {
+		field("farm.radius", "Rayon en blocs (vide = partout)", left, CONTENT_Y, 70, 6, "30");
+		actionButton("Farmer", left + 80, CONTENT_Y + 9, () -> CommandBuilder.farm(STATE.get("farm.radius")));
+	}
+
+	private void initFollow() {
+		int y = CONTENT_Y;
+		FollowMode[] modes = FollowMode.values();
+		int w = (contentWidth - 3 * 4) / 4;
+		for (int i = 0; i < modes.length; i++) {
+			FollowMode mode = modes[i];
+			Button button = Button.builder(Component.literal(mode.label), b -> {
+				STATE.followMode = mode;
+				rebuildWidgets();
+			}).bounds(left + i * (w + 4), y, w, 18).build();
+			button.active = STATE.followMode != mode;
+			addRenderableWidget(button);
+		}
+		y += 24;
+		if (STATE.followMode == FollowMode.PLAYER) {
+			field("follow.players", "Pseudo(s), séparés par des espaces", left, y, 220, 100, "Steve Alex");
+		} else if (STATE.followMode == FollowMode.ENTITY) {
+			field("follow.entities", "Type(s) d'entité, séparés par des espaces", left, y, 220, 100, "cow");
+		}
+		int buttonY = (STATE.followMode == FollowMode.PLAYER || STATE.followMode == FollowMode.ENTITY) ? y + 32 : y;
+		actionButton("Suivre", left, buttonY, () -> CommandBuilder.follow(STATE.followMode,
+				STATE.get("follow.players"), STATE.get("follow.entities")));
+	}
+
+	private void initExplore() {
+		int y = CONTENT_Y;
+		labels.add(new Label(left, y, "Point de départ facultatif :"));
+		y += 12;
+		field("explore.x", "X", left, y, 70, 10, null);
+		field("explore.z", "Z", left + 76, y, 70, 10, null);
+		y += 32;
+		positionButton(left, y, () -> {
+			StatusReader.Snapshot s = StatusReader.snapshot();
+			STATE.fields.put("explore.x", blockCoord(s.x()));
+			STATE.fields.put("explore.z", blockCoord(s.z()));
+		});
+		actionButton("Explorer", left + 96, y, () -> CommandBuilder.explore(STATE.get("explore.x"), STATE.get("explore.z")));
+	}
+
+	private void initBuild() {
+		int y = CONTENT_Y;
+		field("build.file", "Fichier (.minecraft/schematics)", left, y, 160, 100, "maison");
+		int x = left + 170;
+		for (String axis : new String[]{"x", "y", "z"}) {
+			field("build." + axis, axis.toUpperCase(Locale.ROOT), x, y, 56, 10, null);
+			x += 62;
+		}
+		y += 32;
+		positionButton(left, y, () -> {
+			StatusReader.Snapshot s = StatusReader.snapshot();
+			STATE.fields.put("build.x", blockCoord(s.x()));
+			STATE.fields.put("build.y", blockCoord(s.y()));
+			STATE.fields.put("build.z", blockCoord(s.z()));
+		});
+		actionButton("Construire", left + 96, y, () -> CommandBuilder.build(STATE.get("build.file"),
+				STATE.get("build.x"), STATE.get("build.y"), STATE.get("build.z")));
+	}
+
+	private void initSettings() {
+		Map<String, Boolean> values;
+		try {
+			values = BaritoneBridge.readSettingsNow();
+		} catch (Throwable t) {
+			BaritoneWebMod.LOGGER.error("Baritone Web : lecture des réglages impossible", t);
+			labels.add(new Label(left, CONTENT_Y, "Réglages indisponibles (Baritone absent ?)"));
+			return;
+		}
+		int w = (contentWidth - 6) / 2;
+		List<ToggleSettings.Entry> entries = ToggleSettings.ALL;
+		for (int i = 0; i < entries.size(); i++) {
+			ToggleSettings.Entry entry = entries.get(i);
+			boolean value = Boolean.TRUE.equals(values.get(entry.key()));
+			Component text = Component.literal(entry.shortLabel() + " : ")
+					.append(Component.literal(value ? "Oui" : "Non")
+							.withStyle(value ? ChatFormatting.GREEN : ChatFormatting.RED));
+			int x = left + (i % 2) * (w + 6);
+			int y = CONTENT_Y + (i / 2) * 24;
+			addRenderableWidget(Button.builder(text, b -> {
+						b.active = false;
+						run(BaritoneBridge.updateSettings(Map.of(entry.key(), !value)),
+								entry.shortLabel() + " : " + (!value ? "Oui" : "Non"));
+					})
+					.bounds(x, y, w, BUTTON_HEIGHT)
+					.tooltip(Tooltip.create(Component.literal(entry.label())))
+					.build());
+		}
+	}
+
+	// ----- Petits outils de construction -----
+
+	/** Champ de saisie avec son libellé au-dessus ; sa valeur est gardée dans STATE. */
+	private void field(String key, String label, int x, int y, int w, int maxLength, String hint) {
+		labels.add(new Label(x, y, label));
+		EditBox box = new EditBox(font, x, y + 10, w, BOX_HEIGHT, Component.literal(label));
+		box.setMaxLength(maxLength);
+		box.setValue(STATE.get(key));
+		if (hint != null) {
+			box.setHint(Component.literal(hint).withStyle(ChatFormatting.DARK_GRAY));
+		}
+		box.setResponder(value -> STATE.fields.put(key, value));
+		addRenderableWidget(box);
+	}
+
+	private void positionButton(int x, int y, Runnable fill) {
+		Button button = Button.builder(Component.literal("Ma position"), b -> {
+			fill.run();
+			rebuildWidgets();
+		}).bounds(x, y, 90, BUTTON_HEIGHT).build();
+		positionButtons.add(button);
+		addRenderableWidget(button);
+	}
+
+	private void actionButton(String text, int x, int y, Supplier<CommandBuilder.Result> builder) {
+		addRenderableWidget(Button.builder(Component.literal(text), b -> {
+			CommandBuilder.Result result = builder.get();
+			if (!result.isOk()) {
+				showMessage(result.error(), RED);
+				return;
+			}
+			run(BaritoneBridge.executeCommand(result.command()), "Envoyé : #" + result.command());
+		}).bounds(x, y, 90, BUTTON_HEIGHT).build());
+	}
+
+	/** Lance une action Baritone et affiche son résultat. */
+	private void run(CompletableFuture<ActionResult> action, String okMessage) {
+		action.thenAccept(result -> minecraft.execute(() -> {
+			if (result.success()) {
+				showMessage("✔ " + okMessage, GREEN);
+			} else {
+				showMessage(result.message(), RED);
+			}
+			if (STATE.tab == Tab.SETTINGS && minecraft.gui.screen() == this) {
+				rebuildWidgets(); // relit les réglages
+			}
+		}));
+	}
+
+	private void showMessage(String text, int color) {
+		message = text;
+		messageColor = color;
+		messageTicks = MESSAGE_TICKS;
+	}
+
+	private static String blockCoord(double value) {
+		return Long.toString((long) Math.floor(value));
+	}
+
+	private void updatePositionButtons() {
+		boolean inGame = StatusReader.snapshot().connected();
+		for (Button button : positionButtons) {
+			button.active = inGame;
+		}
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		updatePositionButtons();
+		if (messageTicks > 0 && --messageTicks == 0) {
+			message = null;
+		}
+	}
+
+	// ----- Dessin -----
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(graphics, mouseX, mouseY, partialTick);
+		// Panneau sombre derrière le menu : le monde reste visible sur les côtés
+		graphics.fill(left - 6, 2, left + contentWidth + 6, height - 2, PANEL);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		graphics.centeredText(font, Component.literal("Baritone Web").withStyle(ChatFormatting.BOLD), width / 2, 6, GOLD);
+		drawStatus(graphics);
+		for (Label label : labels) {
+			graphics.text(font, label.text(), label.x(), label.y(), GRAY, true);
+		}
+		drawPreview(graphics);
+		if (message != null) {
+			int y = height - BUTTON_HEIGHT - 4 + (BUTTON_HEIGHT - font.lineHeight) / 2 + 1;
+			int maxWidth = contentWidth - 70 - 90 - 16;
+			graphics.text(font, font.plainSubstrByWidth(message, maxWidth), left + 78, y, messageColor, true);
+		}
+	}
+
+	/** Deux lignes d'état sous le titre (mêmes infos que la page web). */
+	private void drawStatus(GuiGraphicsExtractor graphics) {
+		StatusReader.Snapshot s = StatusReader.snapshot();
+		int y1 = 18;
+		int y2 = 29;
+		if (!s.connected()) {
+			segments(graphics, y1, "● Pas en partie", YELLOW);
+			return;
+		}
+		segments(graphics, y1,
+				"● Connecté   ", GREEN,
+				"X " + blockCoord(s.x()) + " Y " + blockCoord(s.y()) + " Z " + blockCoord(s.z()) + "   ", WHITE,
+				"Vie ", GRAY, format(s.health()) + "/20   ", RED,
+				"Faim ", GRAY, s.food() + "/20", GOLD);
+		BaritoneState b = s.baritone();
+		String baritone = b.active() ? "Actif" + (b.process() != null ? " — " + b.process() : "") : "Au repos";
+		segments(graphics, y2,
+				"Baritone ", GRAY, baritone + "   ", b.active() ? GREEN : GRAY,
+				"Objectif ", GRAY, b.goal() != null ? b.goal() : "—", AQUA);
+	}
+
+	/** Écrit des morceaux de texte colorés à la suite, coupés à la largeur du panneau. */
+	private void segments(GuiGraphicsExtractor graphics, int y, Object... textAndColors) {
+		int x = left;
+		int end = left + contentWidth;
+		for (int i = 0; i < textAndColors.length; i += 2) {
+			String text = (String) textAndColors[i];
+			int color = (Integer) textAndColors[i + 1];
+			String fitted = font.plainSubstrByWidth(text, end - x);
+			graphics.text(font, fitted, x, y, color, true);
+			x += font.width(fitted);
+			if (fitted.length() < text.length()) {
+				return;
+			}
+		}
+	}
+
+	/** Aperçu de la commande (ou de l'erreur de saisie) au-dessus des boutons du bas. */
+	private void drawPreview(GuiGraphicsExtractor graphics) {
+		CommandBuilder.Result result = switch (STATE.tab) {
+			case GOTO -> CommandBuilder.goTo(STATE.gotoMode, STATE.get("goto.x"), STATE.get("goto.y"),
+					STATE.get("goto.z"), STATE.get("goto.block"));
+			case MINE -> CommandBuilder.mine(STATE.ores, STATE.get("mine.quantity"));
+			case FARM -> CommandBuilder.farm(STATE.get("farm.radius"));
+			case FOLLOW -> CommandBuilder.follow(STATE.followMode, STATE.get("follow.players"), STATE.get("follow.entities"));
+			case EXPLORE -> CommandBuilder.explore(STATE.get("explore.x"), STATE.get("explore.z"));
+			case BUILD -> CommandBuilder.build(STATE.get("build.file"), STATE.get("build.x"),
+					STATE.get("build.y"), STATE.get("build.z"));
+			case SETTINGS -> null;
+		};
+		if (result == null) {
+			return;
+		}
+		int y = height - BUTTON_HEIGHT - 4 - 14;
+		if (result.isOk()) {
+			segments(graphics, y, "Commande : ", GRAY, "#" + result.command(), AQUA);
+		} else {
+			segments(graphics, y, result.error(), GOLD);
+		}
+	}
+
+	private static String format(float value) {
+		return value == Math.floor(value) ? Integer.toString((int) value) : String.format(Locale.ROOT, "%.1f", value);
+	}
+}
