@@ -28,6 +28,7 @@ Menu en jeu (B) ─────────────── direct ───�
 src/main/java/fr/capitaine_max/baritoneweb/
   BaritoneWebMod.java   démarre/arrête le serveur, enregistre la touche B
   BaritoneBridge.java   commandes, stop, réglages, état Baritone (sur le fil du jeu)
+  BaritoneState.java    état Baritone (actif, processus, objectif), sans dépendance au jeu
   ActionResult.java     résultat d'une action : ok / erreur / Minecraft non connecté
   CommandValidator.java nettoie et vérifie une commande (sans « # », 256 car. max, une seule ligne)
   StatusReader.java     position, vie, faim + état Baritone -> JSON
@@ -65,7 +66,7 @@ Plugin Gradle : `net.fabricmc.fabric-loom` ; dépendances en `implementation` / 
 | Route | Méthode | Rôle |
 |---|---|---|
 | `/` | GET | renvoie `web/index.html` |
-| `/api/status` | GET | `{"x","y","z","vie","faim","actif","processus","objectif","connecte"}` |
+| `/api/status` | GET | `{"x","y","z","vie","faim","actif","processus","objectif","connecte"}` (hors partie : `{"connecte":false}` ; `processus`/`objectif` à `null` au repos) |
 | `/api/command` | POST | `{"cmd":"mine 64 diamond_ore"}` -> `getCommandManager().execute(cmd)` |
 | `/api/stop` | POST | `getPathingBehavior().cancelEverything()` |
 | `/api/settings` | GET/POST | allowBreak, allowPlace, legitMine, allowSprint, allowParkour |
@@ -76,7 +77,8 @@ code 200 (réussi), 400 (refusé), 503 (aucun monde chargé), 405 (mauvaise mét
 
 Appels Baritone : `BaritoneAPI.getProvider().getPrimaryBaritone()` puis
 `getCommandManager().execute(...)`, `getPathingBehavior().isPathing()`,
-`getPathingControlManager().mostRecentInControl()`, `getCustomGoalProcess().getGoal()`,
+`getPathingControlManager().mostRecentInControl()`, `getPathingBehavior().getGoal()`
+(sinon `getCustomGoalProcess().getGoal()` si le « goto » est le processus en cours),
 `BaritoneAPI.getSettings().<réglage>.value`.
 
 ## Sécurité (obligatoire)

@@ -2,6 +2,9 @@ package fr.capitaine_max.baritoneweb;
 
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
+import baritone.api.behavior.IPathingBehavior;
+import baritone.api.pathing.goals.Goal;
+import baritone.api.process.IBaritoneProcess;
 import net.minecraft.client.Minecraft;
 
 import java.util.concurrent.CompletableFuture;
@@ -35,6 +38,27 @@ public final class BaritoneBridge {
 			baritone.getPathingBehavior().cancelEverything();
 			return ActionResult.ok();
 		});
+	}
+
+	/**
+	 * État actuel de Baritone. À appeler <b>uniquement sur le fil du jeu</b> (StatusReader, à chaque tick).
+	 */
+	public static BaritoneState readState() {
+		IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
+		IPathingBehavior pathing = baritone.getPathingBehavior();
+		IBaritoneProcess process = baritone.getPathingControlManager().mostRecentInControl().orElse(null);
+
+		// Objectif du trajet en cours (minage, suivi…). Pendant un « goto » dont le trajet
+		// n'est pas encore calculé, on prend l'objectif du « goto » (seulement s'il est en cours,
+		// sinon on afficherait un ancien objectif déjà atteint).
+		Goal goal = pathing.getGoal();
+		if (goal == null && process == baritone.getCustomGoalProcess()) {
+			goal = baritone.getCustomGoalProcess().getGoal();
+		}
+		return new BaritoneState(
+				pathing.isPathing() || process != null,
+				process == null ? null : process.displayName(),
+				goal == null ? null : goal.toString());
 	}
 
 	// ----- Outils -----

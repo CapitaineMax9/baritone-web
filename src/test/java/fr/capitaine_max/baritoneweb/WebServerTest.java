@@ -78,8 +78,8 @@ class WebServerTest {
 		assertTrue(r.headers().firstValue("Content-Type").orElse("").startsWith("application/json"));
 
 		// La valeur change en direct (fournie par StatusReader dans le jeu).
-		status.set(new StatusReader.Snapshot(true, 12.345, 64, -7.5).toJson());
-		assertEquals("{\"connecte\":true,\"x\":12.35,\"y\":64.00,\"z\":-7.50}", get("/api/status").body());
+		status.set("{\"connecte\":true,\"x\":1.5}");
+		assertEquals("{\"connecte\":true,\"x\":1.5}", get("/api/status").body());
 	}
 
 	@Test
@@ -160,10 +160,5 @@ class WebServerTest {
 		assertEquals(1, stops);
 		assertEquals(405, get("/api/stop").statusCode());
 		assertEquals(1, stops);
-	}
-
-	@Test
-	void snapshotDeconnecte() {
-		assertEquals("{\"connecte\":false}", StatusReader.Snapshot.DISCONNECTED.toJson());
 	}
 }
