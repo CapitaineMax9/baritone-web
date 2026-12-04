@@ -169,6 +169,22 @@ Hôte réseau en plus pour les ressources du jeu : `resources.download.minecraft
    Attention : un workflow ajouté **après** la création d'un tag ne se déclenche pas pour ce tag.
 (Une session Claude Code cloud ne peut pas créer de release directement via l'API : passer par ce workflow.)
 
+## Feuille de route (choisie le 04/12/2026)
+
+Avant la 1.1 : corriger d'abord les retours de test de la 1.0 par l'utilisateur.
+Une version publiée à la fois, chacune testée (si possible dans le vrai jeu), dans cet ordre :
+
+1. **1.1 Suivi** : temps restant + barre de progression (`estimatedTicksToGoal`), notification de fin de tâche,
+   journal des messages de Baritone sur la page, inventaire résumé (places libres, alerte « plein »).
+   - Notification : **bandeau dans la page + son + vibration (Android) + message dans le jeu**.
+     Pas de vraies notifications (exigent HTTPS) ; Safari iOS ne vibre pas ; rien si la page est fermée.
+2. **1.2 Actions** : favoris / waypoints Baritone (`#sethome`, `#home`, `#waypoints`), commande libre + historique,
+   tunnel / surface / élytres.
+3. **1.3 Confort** : icône sur l'écran d'accueil de l'iPhone, plus de réglages Baritone, version anglaise.
+   - Icône : option **« Garder le même code »** (code conservé d'un lancement à l'autre) pour que l'icône
+     marche à chaque fois ; « Nouveau code » reste disponible. Désactivée par défaut, à documenter côté sécurité.
+4. **2.0 Multi-versions** : autres versions de Minecraft avec Stonecutter (limité aux versions où Baritone existe).
+
 ## Multi-versions
 
 Prévu plus tard avec **Stonecutter** (un .jar par version de Minecraft). Pour l'instant : **une seule version**,
