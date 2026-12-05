@@ -76,6 +76,9 @@ Si la page ne s'ouvre pas sur le téléphone :
 - **Windows** peut bloquer la connexion : quand il le demande, autorise **Java** sur les réseaux privés
   (ou dans *Pare-feu Windows* → *Autoriser une application* → Java) ;
 - si le PC a plusieurs adresses (Ethernet + Wi-Fi, VPN…), utilise le bouton **Autre adresse**.
+- **Android + Chrome** affiche « Se connecter aux appareils à proximité ? » ou l'erreur
+  `ERR_LOCAL_NETWORK_PERMISSION_MISSING` : appuie sur **Continuer** puis **Autoriser**, et recharge la page.
+  Si tu as refusé : *Paramètres Android → Applications → Chrome → Autorisations → Appareils à proximité → Autoriser*.
 
 L'accès téléphone se remet sur **Non** à chaque lancement du jeu : il faut le réactiver quand tu en as besoin.
 
@@ -112,6 +115,7 @@ Le mod ouvre un petit serveur web sur le **port 8765**. Il est protégé ainsi :
 | « Code d'accès invalide » | Le jeu a été relancé ou le code a changé : reclique sur **[Ouvrir la page]** dans le chat, ou rescanne le QR code. |
 | « Bloqué 1 minute » | Trop de codes faux : attends une minute, puis rouvre le lien. |
 | « Serveur web indisponible (port 8765 déjà utilisé ?) » | Un autre programme utilise le port 8765. Ferme-le, puis relance le jeu. Le menu **B** marche quand même. |
+| `ERR_LOCAL_NETWORK_PERMISSION_MISSING` (Chrome Android) | Chrome n'a pas le droit d'accéder au réseau local : autorise « Appareils à proximité » pour Chrome (voir *Sur le téléphone*), puis recharge. |
 | « Commande inconnue ou invalide » | Baritone a refusé la commande : vérifie les noms de blocs ou d'entités (en anglais, ex. `diamond_ore`, `cow`). |
 
 ## Compiler le mod soi-même
