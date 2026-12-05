@@ -5,6 +5,9 @@ depuis une **page web** sur ton PC, depuis ton **téléphone** sur le Wi-Fi, ou 
 
 Mod **Fabric**, côté client uniquement, par **Capitaine_Max**.
 
+> *English: the mod (in-game menu, chat messages and web page) is also available in English. It follows the
+> language of Minecraft: French if the game is in French, English otherwise.*
+
 | Menu en jeu (touche B) | Page web sur téléphone | Accès téléphone (QR code) |
 |---|---|---|
 | ![Menu en jeu](docs/images/menu-en-jeu.png) | ![Page sur téléphone](docs/images/page-telephone.png) | ![Accès téléphone](docs/images/acces-telephone.png) |
@@ -28,8 +31,14 @@ Mod **Fabric**, côté client uniquement, par **Capitaine_Max**.
 - **Construire** un schéma du dossier `.minecraft/schematics`.
 - **Survie automatique** : il **se défend** contre les monstres et les créatures qui l'attaquent, et **mange**
   tout seul quand il a faim (voir plus bas).
-- **Réglages** Oui/Non : casser des blocs, poser des blocs, minage légitime, sprinter, parkour,
-  contourner les monstres, se défendre, manger tout seul.
+- **Réglages** Oui/Non (24, rangés par groupes) : **déplacements** (casser/poser des blocs, sprinter, parkour,
+  contourner les monstres, seau d'eau pendant une chute, diagonales, sprinter dans l'eau), **minage et outils**
+  (minage légitime, creuser sous ses pieds, ramasser les objets, prendre le bon outil, ranger l'inventaire),
+  **farm** (replanter les cultures, les verrues du Nether), **affichage et divers** (afficher le chemin et
+  l'objectif, caméra libre, se déconnecter à l'arrivée, cacher les coordonnées dans le chat), **survie** (se défendre,
+  manger tout seul) et **accès** (garder le même code).
+- **Icône sur l'écran d'accueil** du téléphone, comme une application (voir plus bas).
+- **En français ou en anglais**, selon la langue de Minecraft.
 - Un gros bouton **STOP** rouge, toujours visible, pour tout arrêter.
 - En haut, **en direct** : ta position, ta vie, ta faim, ce que fait Baritone, une **barre de progression**
   avec le **temps restant**, et les places libres de ton **inventaire**.
@@ -46,7 +55,7 @@ Chaque onglet affiche la commande Baritone qui sera envoyée (ex. `#mine 64 diam
 | [Fabric Loader](https://fabricmc.net/use/installer/) | 0.20.1 ou plus récent |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | pour Minecraft 26.3 |
 | [Baritone](https://github.com/cabaletta/baritone/releases/tag/v1.20.0) | **1.20.0**, fichier `baritone-api-fabric-1.20.0.jar` |
-| Baritone Web | `baritone-web-1.2.0.jar` (ce mod), à télécharger dans les [Releases](https://github.com/CapitaineMax9/baritone-web/releases/latest) |
+| Baritone Web | `baritone-web-1.3.0.jar` (ce mod), à télécharger dans les [Releases](https://github.com/CapitaineMax9/baritone-web/releases/latest) |
 
 Le lanceur officiel de Minecraft fournit déjà Java 25 : rien à installer pour jouer.
 
@@ -95,6 +104,18 @@ Si la page ne s'ouvre pas sur le téléphone :
 
 L'accès téléphone se remet sur **Non** à chaque lancement du jeu : il faut le réactiver quand tu en as besoin.
 
+#### Icône sur l'écran d'accueil
+
+Pour ouvrir la page comme une application, avec une icône (une pioche en diamant) :
+1. Dans le jeu : **B** → **Téléphone** → mets **Garder le code : Oui** (ou le réglage « Garder le même code d'accès »
+   dans l'onglet Réglages). Sans ça, le code change à chaque lancement et l'icône ne marcherait qu'une fois.
+2. Scanne le QR code, puis ajoute la page :
+   - **iPhone (Safari)** : bouton **Partager** → **Sur l'écran d'accueil** ;
+   - **Android (Chrome)** : menu **⋮** → **Ajouter à l'écran d'accueil**.
+3. Les fois suivantes : lance le jeu, active **Accès téléphone**, et touche l'icône.
+
+Si tu appuies sur **Nouveau code**, l'ancienne icône ne marche plus : supprime-la et refais l'étape 2.
+
 ### Dans le jeu (touche B)
 
 Appuie sur **B** pendant une partie : le menu reprend les mêmes onglets que la page web, avec les boutons de Minecraft.
@@ -104,6 +125,11 @@ catégorie **Baritone Web**.
 | Onglet Bûcheron | Réglages | Favoris |
 |---|---|---|
 | ![Bûcheron dans le menu en jeu](docs/images/menu-bucheron.png) | ![Réglages dans le menu en jeu](docs/images/menu-reglages.png) | ![Favoris dans le menu en jeu](docs/images/menu-favoris.png) |
+
+Dans le menu, les réglages tiennent sur 3 pages (boutons ◀ ▶) ; survole un réglage pour voir son nom complet.
+Sur la page web, ils sont tous affichés, rangés par groupes :
+
+![Réglages sur la page web](docs/images/page-reglages.png)
 
 ## Favoris, commande libre, élytres
 
@@ -158,6 +184,10 @@ Le mod ouvre un petit serveur web sur le **port 8765**. Il est protégé ainsi :
 
 - **Code d'accès** de 32 caractères, tiré au hasard et **nouveau à chaque lancement du jeu**.
   Il est contenu dans le lien du chat et dans le QR code ; sans lui, aucune action n'est possible.
+- Option **Garder le code** (désactivée au départ) : le code est alors enregistré dans
+  `.minecraft/config/baritoneweb.json` et reste le même d'un lancement à l'autre (pour l'icône du téléphone).
+  C'est un peu moins sûr : quelqu'un qui a vu ton code une fois peut s'en servir **tant que tu n'as pas appuyé
+  sur Nouveau code**. Ne partage pas ce fichier. Remettre l'option sur Non efface le code du fichier.
 - Bouton **Nouveau code** (écran Téléphone) : crée un autre code, et les pages déjà ouvertes ne marchent plus.
 - Par défaut, le serveur n'est joignable **que depuis ton PC**. Il n'écoute sur le Wi-Fi que si tu actives l'accès téléphone.
 - **10 codes faux** depuis un même appareil : il est bloqué **1 minute**.
@@ -166,7 +196,8 @@ Le mod ouvre un petit serveur web sur le **port 8765**. Il est protégé ainsi :
 - Le code n'est **jamais** écrit dans le journal du jeu (`latest.log`) : tu peux le partager sans risque pour signaler un bug.
 
 > Ne montre pas le QR code ni le lien en direct (stream, capture d'écran publique) : quelqu'un sur ton Wi-Fi
-> pourrait s'en servir jusqu'au prochain « Nouveau code » ou au prochain lancement du jeu.
+> pourrait s'en servir jusqu'au prochain « Nouveau code » ou au prochain lancement du jeu (si « Garder le code »
+> est activé : jusqu'au prochain « Nouveau code » seulement).
 
 ## Problèmes fréquents
 
@@ -175,6 +206,8 @@ Le mod ouvre un petit serveur web sur le **port 8765**. Il est protégé ainsi :
 | « Minecraft non connecté » | Le jeu est fermé, ou le mod n'a pas pu démarrer son serveur. Relance le jeu. |
 | « Pas en partie » | Entre dans un monde : Baritone ne marche que dans une partie. |
 | « Code d'accès invalide » | Le jeu a été relancé ou le code a changé : reclique sur **[Ouvrir la page]** dans le chat, ou rescanne le QR code. |
+| L'icône de l'écran d'accueil ne marche plus | Le code a changé (Nouveau code, ou « Garder le code » désactivé) : supprime l'icône, rescanne le QR code et rajoute-la. Vérifie aussi que l'**accès téléphone** est activé, et que l'adresse du PC n'a pas changé (elle est dans l'icône : si la box en donne une autre au PC, refais l'icône). |
+| La page est en anglais (ou en français) | Elle suit la langue de Minecraft (*Options → Langue*). Avant la première connexion au jeu, elle prend celle du navigateur. |
 | « Bloqué 1 minute » | Trop de codes faux : attends une minute, puis rouvre le lien. |
 | « Serveur web indisponible (port 8765 déjà utilisé ?) » | Un autre programme utilise le port 8765. Ferme-le, puis relance le jeu. Le menu **B** marche quand même. |
 | `ERR_LOCAL_NETWORK_PERMISSION_MISSING` (Chrome Android) | Chrome n'a pas le droit d'accéder au réseau local : autorise « Appareils à proximité » pour Chrome (voir *Sur le téléphone*), puis recharge. |

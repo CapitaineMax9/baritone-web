@@ -9,7 +9,8 @@ Auteur : **Capitaine_Max** (pseudo à utiliser partout : `authors` de `fabric.mo
 Licence : **MIT** (fichier `LICENSE`, champ `license` de `fabric.mod.json`).
 Paquet Java : `fr.capitaine_max.baritoneweb` (en minuscules, convention Java).
 
-Langue : code et noms de classes en anglais, textes visibles par l'utilisateur et commentaires en **français**.
+Langue : code et noms de classes en anglais, commentaires en **français**, textes visibles par l'utilisateur
+en **français et en anglais** selon la langue de Minecraft (`Texts.tr(fr, en)`, `tr(fr, en)` dans la page ; voir 1.3).
 
 ## Architecture
 
@@ -28,7 +29,7 @@ Menu en jeu (B) ─────────────── direct ───�
 src/main/java/fr/capitaine_max/baritoneweb/
   BaritoneWebMod.java   démarre/arrête le serveur, enregistre la touche B
   BaritoneBridge.java   commandes, stop, réglages, état Baritone (sur le fil du jeu)
-  ToggleSettings.java   liste des réglages Oui/Non (nom Baritone + libellé français), sans dépendance au jeu
+  ToggleSettings.java   les 24 réglages Oui/Non (nom, libellés fr/en longs et courts, Baritone ou mod, groupe), sans le jeu
   AccessToken.java      code d'accès (32 caractères, SecureRandom, comparaison en temps constant)
   AttemptLimiter.java   blocage d'une IP 1 minute après 10 codes faux
   HostValidator.java    vérifie l'en-tête Host (127.0.0.1, localhost, IPv4 locales du PC)
@@ -49,15 +50,19 @@ src/main/java/fr/capitaine_max/baritoneweb/
   Waypoints.java        favoris sans le jeu : noms (32 car.), id « tag:x:y:z:date », tri, JSON, actions
   CommandHistory.java   20 dernières commandes réussies (toutes sources), sans doublon, sans le jeu
   PhoneAccess.java      choix de l'IP Wi-Fi du PC (192.168 > 10 > 172.16-31, sans 169.254) et URL du QR code
+  ModConfig.java        config/baritoneweb.json : {"garderCode","code"} (code gardé seulement si l'option est active)
+  Texts.java            langue du jeu (fr si le code commence par « fr », sinon en) et Texts.tr(fr, en)
 src/main/resources/
   fabric.mod.json       dépend de fabricloader, fabric-api et baritone
   assets/baritoneweb/lang/fr_fr.json, en_us.json  noms de la touche et de sa catégorie
   web/index.html        page unique (HTML/CSS/JS inline), adaptée PC et téléphone
   web/monocraft.woff2   police pixel Monocraft réduite aux caractères utiles (servie sur /monocraft.woff2)
+  web/icon-180.png, icon-512.png, manifest.webmanifest  icône (pioche en diamant) pour l'écran d'accueil
   licenses/Monocraft-OFL.txt  licence SIL OFL 1.1 de la police (à garder avec la police)
   licenses/qrcodegen-MIT.txt  notice MIT de qrcodegen (absente de son jar, obligatoire car incluse dans le nôtre)
 README.md               guide utilisateur en français (installation, utilisation, sécurité, problèmes fréquents)
 docs/images/            captures du vrai jeu et de la page pour le README
+tools/icone.py          dessine les deux icônes PNG (pixel art original, Pillow)
 ```
 
 Dépendance Baritone : le jar **`baritone-api-fabric-<version>.jar`** (type *api*, pas *standalone*).
@@ -86,13 +91,14 @@ Plugin Gradle : `net.fabricmc.fabric-loom` ; dépendances en `implementation` / 
 | Route | Méthode | Rôle |
 |---|---|---|
 | `/` | GET | renvoie `web/index.html` |
-| `/api/status` | GET | `{"x","y","z","vie","faim","actif","processus","objectif","connecte","tempsRestant","progression","placesLibres","placesTotal"}` (hors partie : `{"connecte":false}` ; `processus`/`objectif`/`tempsRestant` (s)/`progression` (0-1) à `null` si inconnus) |
+| `/monocraft.woff2`, `/icon-180.png`, `/icon-512.png`, `/manifest.webmanifest` | GET | fichiers statiques, sans code |
+| `/api/status` | GET | `{"x","y","z","vie","faim","actif","processus","objectif","connecte","langue","tempsRestant","progression","placesLibres","placesTotal"}` (hors partie : `{"connecte":false,"langue":"fr"}` ; `langue` = `fr`/`en` (langue du jeu) ; `processus`/`objectif`/`tempsRestant` (s)/`progression` (0-1) à `null` si inconnus) |
 | `/api/journal` | GET | `?depuis=<id>` -> `{"dernier":<id>,"entrees":[{"id","heure"(ms),"type","texte","notifier"}]}` ; types `baritone`, `info`, `defense`, `repas`, `fin`, `mort`, `inventaire` (les trois derniers : `notifier:true`) ; 100 entrées max |
 | `/api/waypoints` | GET/POST | GET `{"favoris":[{"id","nom","type","libelleType","x","y","z","distance","date"}]}` (maison, favoris par nom, lits, 3 dernières morts). POST `{"action":"enregistrer","nom"}` / `maison` / `aller`+`id` / `supprimer`+`id` / `rentrer` / `mort` |
 | `/api/historique` | GET | `{"commandes":[...]}` : 20 dernières commandes réussies envoyées par le mod (pas celles du chat) |
 | `/api/command` | POST | `{"cmd":"mine 64 diamond_ore"}` -> `getCommandManager().execute(cmd)` |
 | `/api/stop` | POST | `getPathingBehavior().cancelEverything()` |
-| `/api/settings` | GET/POST | allowBreak, allowPlace, legitMine, allowSprint, allowParkour. GET : `{"allowBreak":true,...}` ; POST : `{"allowBreak":false}` (un ou plusieurs, refus si nom inconnu ou valeur non booléenne). Sauvegardé avec `SettingsUtil.save` (comme `#set`), même sans monde chargé |
+| `/api/settings` | GET/POST | les 24 clés de `ToggleSettings` (réglages Baritone + `defend`, `autoEat`, `keepToken` du mod). GET : `{"allowBreak":true,...}` ; POST : `{"allowBreak":false}` (un ou plusieurs, refus si nom inconnu ou valeur non booléenne). Sauvegardé avec `SettingsUtil.save` (comme `#set`), même sans monde chargé |
 
 Réponse des actions (`/api/command`, `/api/stop`) : `{"ok":true}` ou `{"ok":false,"erreur":"..."}`,
 code 200 (réussi), 400 (refusé), 503 (aucun monde chargé), 405 (mauvaise méthode). Corps JSON limité à 4 Ko.
@@ -107,7 +113,7 @@ Appels Baritone : `BaritoneAPI.getProvider().getPrimaryBaritone()` puis
 ## Sécurité (obligatoire)
 
 - Par défaut le serveur écoute **uniquement sur 127.0.0.1**. L'option « Accès téléphone » (désactivée par défaut) le fait écouter sur `0.0.0.0`.
-- **Jeton** aléatoire de 32 caractères (`SecureRandom`), recréé à chaque lancement, exigé sur toutes les routes `/api/...` (en-tête `X-Token` ; la page le lit dans `?t=` puis le garde en mémoire).
+- **Jeton** aléatoire de 32 caractères (`SecureRandom`), recréé à chaque lancement (sauf option « Garder le même code », voir 1.3), exigé sur toutes les routes `/api/...` (en-tête `X-Token` ; la page le lit dans `?t=` puis le garde en mémoire).
 - Lien `http://127.0.0.1:8765/?t=<jeton>` affiché cliquable dans le chat au démarrage ; QR code avec l'IP locale du PC dans `PhoneScreen`.
 - Bouton « Nouveau code » : régénère le jeton.
 - 10 jetons faux depuis une IP -> blocage 1 minute.
@@ -119,8 +125,8 @@ Mise en œuvre (étape 6) :
 - Le code n'est **jamais** écrit dans `latest.log`. Attention : Minecraft recopie le texte du chat dans le journal,
   donc le message du chat (à chaque entrée dans un monde et après « Nouveau code ») montre seulement
   `[Ouvrir la page]` (ClickEvent.OpenUrl) et `[Copier le lien]` (ClickEvent.CopyToClipboard) : l'URL n'est que dans le clic.
-- En-têtes ajoutés partout : `Content-Security-Policy` (rien d'extérieur, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `nosniff`.
-- La page retire `?t=` de la barre d'adresse, garde le code dans `sessionStorage`, et **arrête d'interroger** le mod après un 401 (sinon elle se ferait bloquer) ; bouton « Réessayer ».
+- En-têtes ajoutés partout : `Content-Security-Policy` (rien d'extérieur, `manifest-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `nosniff`.
+- La page retire `?t=` de la barre d'adresse (sauf si `keepToken` est vrai : l'icône a besoin de l'URL complète), garde le code dans `sessionStorage`, et **arrête d'interroger** le mod après un 401 (sinon elle se ferait bloquer) ; bouton « Réessayer ».
 
 ## Page web
 
@@ -232,9 +238,7 @@ Une version publiée à la fois, chacune testée (si possible dans le vrai jeu),
      Pas de vraies notifications (exigent HTTPS) ; Safari iOS ne vibre pas ; rien si la page est fermée.
 2. **1.2 Actions** — **fait** (05/12/2026) : favoris / waypoints Baritone (`#sethome`, `#home`, `#waypoints`), commande libre + historique,
    tunnel / surface / élytres.
-3. **1.3 Confort** : icône sur l'écran d'accueil de l'iPhone, plus de réglages Baritone, version anglaise.
-   - Icône : option **« Garder le même code »** (code conservé d'un lancement à l'autre) pour que l'icône
-     marche à chaque fois ; « Nouveau code » reste disponible. Désactivée par défaut, à documenter côté sécurité.
+3. **1.3 Confort** — **fait** (05/12/2026) : icône sur l'écran d'accueil, plus de réglages Baritone, version anglaise.
 4. **2.0 Multi-versions** : autres versions de Minecraft avec Stonecutter (limité aux versions où Baritone existe).
 
 ## Actions (1.2)
@@ -250,6 +254,27 @@ Une version publiée à la fois, chacune testée (si possible dans le vrai jeu),
   Réglages 3 colonnes (libellés courts dans `ToggleSettings.shortLabel`). Page : onglets à la ligne si besoin.
 - Testé en vrai : maison + favori enregistrés depuis le menu, « Rentrer à la maison » (Z 31 -> 11), favoris lus
   par `#wp list`, tunnel 3×3×5 (« Done building »), surface, avertissement élytres, page Favoris et Commande.
+
+## Confort (1.3)
+
+- **Garder le même code** (`keepToken`, désactivé par défaut) : `ModConfig` enregistre le code dans
+  `config/baritoneweb.json` (écriture atomique .tmp + ATOMIC_MOVE) ; désactiver efface le code du fichier ;
+  « Nouveau code » enregistre le nouveau. L'activer renvoie un avertissement (`okWithWarning`). Jamais dans le manifeste.
+  Bouton aussi dans `PhoneScreen`. Le manifeste n'a pas de `start_url` : l'icône garde l'URL de la page (avec `?t=`).
+- **Réglages** : 24 entrées dans `ToggleSettings`, groupes Déplacements, Minage et outils, Farm, Affichage et divers,
+  Survie, Accès. Page : grille 2 colonnes avec un titre par groupe ; menu : 9 par page, boutons ◀ ▶, groupes affichés,
+  infobulle = libellé long. `REGLAGES` de la page = `[clé, libellé fr, groupe fr, libellé en, groupe en]`, vérifié par `PageReglagesTest`.
+- **Anglais** : la langue suit celle de Minecraft (`client.getLanguageManager().getSelected()`, lue à chaque tick
+  par `Texts.setGameLanguage`) : français si elle commence par « fr », anglais sinon. Java : `Texts.tr("…", "…")`
+  partout (enums avec champs `fr`/`en` + `label()`). Page : `tr(fr, en)` en JS, attributs `data-en`,
+  `data-en-placeholder`, `data-en-title`, paragraphes `.t-fr`/`.t-en` masqués selon `html[lang]`, `appliquerLangue()`
+  avec `aRetraduire` pour les listes faites en JS. Langue reçue dans `/api/status`, retenue dans `localStorage`
+  (`baritoneweb-langue`) ; avant la toute première connexion : langue du navigateur.
+  En anglais, pas d'espace avant « : » (`Texts.tr(" : ", ": ")`).
+- Bandeau de notification fermé tout seul après 15 s (mort : 30 s), sinon il cachait les onglets sur téléphone.
+- Testé en vrai : menu, chat, écran Téléphone et page en anglais (`lang:en_us` dans `run/options.txt`) puis en
+  français ; code identique après redémarrage avec l'option, nouveau code enregistré, option désactivée -> code effacé ;
+  réglage `renderPath` changé depuis la page ; icônes et manifeste servis ; code absent de `latest.log`.
 
 ## Multi-versions
 
