@@ -15,13 +15,21 @@ Mod **Fabric**, côté client uniquement, par **Capitaine_Max**.
   Le bouton « Ma position » remplit les cases avec ta position.
 - **Miner** des minerais au choix (diamant, fer, or, charbon, cuivre, redstone, lapis, émeraude,
   quartz du Nether, débris antiques), avec une quantité ou sans limite.
+- **Bûcheron** : couper le bois choisi (chêne, bouleau, sapin, jungle, acacia, chêne noir, palétuvier, cerisier,
+  chêne pâle, peuplier, tiges du Nether), pratique avant d'aller miner.
 - **Farmer** : récolter et replanter les cultures autour de toi.
 - **Suivre** un ou plusieurs joueurs, tous les joueurs, un type d'entité ou toutes les entités.
 - **Explorer** le monde, depuis ta position ou un point choisi.
 - **Construire** un schéma du dossier `.minecraft/schematics`.
-- **Réglages** Oui/Non : casser des blocs, poser des blocs, minage légitime, sprinter, parkour.
+- **Survie automatique** : il **se défend** contre les monstres et les créatures qui l'attaquent, et **mange**
+  tout seul quand il a faim (voir plus bas).
+- **Réglages** Oui/Non : casser des blocs, poser des blocs, minage légitime, sprinter, parkour,
+  contourner les monstres, se défendre, manger tout seul.
 - Un gros bouton **STOP** rouge, toujours visible, pour tout arrêter.
-- En haut : ta position, ta vie, ta faim et ce que fait Baritone, **en direct**.
+- En haut, **en direct** : ta position, ta vie, ta faim, ce que fait Baritone, une **barre de progression**
+  avec le **temps restant**, et les places libres de ton **inventaire**.
+- Un **journal** des derniers événements (messages de Baritone, combats, repas…) et une **notification**
+  (bandeau + son + vibration) quand Baritone a fini, quand tu meurs ou quand ton inventaire est plein.
 
 Chaque onglet affiche la commande Baritone qui sera envoyée (ex. `#mine 64 diamond_ore deepslate_diamond_ore`).
 
@@ -33,7 +41,7 @@ Chaque onglet affiche la commande Baritone qui sera envoyée (ex. `#mine 64 diam
 | [Fabric Loader](https://fabricmc.net/use/installer/) | 0.20.1 ou plus récent |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | pour Minecraft 26.3 |
 | [Baritone](https://github.com/cabaletta/baritone/releases/tag/v1.20.0) | **1.20.0**, fichier `baritone-api-fabric-1.20.0.jar` |
-| Baritone Web | `baritone-web-1.0.0.jar` (ce mod), à télécharger dans les [Releases](https://github.com/CapitaineMax9/baritone-web/releases/latest) |
+| Baritone Web | `baritone-web-1.1.0.jar` (ce mod), à télécharger dans les [Releases](https://github.com/CapitaineMax9/baritone-web/releases/latest) |
 
 Le lanceur officiel de Minecraft fournit déjà Java 25 : rien à installer pour jouer.
 
@@ -88,7 +96,40 @@ Appuie sur **B** pendant une partie : le menu reprend les mêmes onglets que la 
 Le jeu **ne se met pas en pause**. La touche se change dans *Options → Commandes → Raccourcis clavier*,
 catégorie **Baritone Web**.
 
-![Réglages dans le menu en jeu](docs/images/menu-reglages.png)
+| Onglet Bûcheron | Réglages |
+|---|---|
+| ![Bûcheron dans le menu en jeu](docs/images/menu-bucheron.png) | ![Réglages dans le menu en jeu](docs/images/menu-reglages.png) |
+
+## Survie automatique
+
+Baritone, seul, ne sait ni manger ni se battre. Baritone Web s'en charge, et **met Baritone en pause** pendant ce
+temps : il reprend tout seul ce qu'il faisait juste après (trajet, minage…).
+
+- **Se défendre** : il frappe, avec la meilleure arme de sa **barre d'objets** (épée, sinon hache),
+  les monstres à portée (zombies, squelettes, araignées, slimes, creepers…) et toute créature qui vient de
+  l'attaquer (loup, abeille, golem, enderman…). Il ne provoque pas les créatures neutres (endermen, piglins…)
+  et **n'attaque jamais les joueurs**.
+- **Manger tout seul** : quand la faim tombe à **7 cuisses ou moins**, il mange la meilleure nourriture de sa
+  **barre d'objets**. Il ne mange jamais de chair putréfiée, d'œil d'araignée, de patate empoisonnée, de
+  poisson-globe, de poulet cru, de ragoût suspect, de fruit de chorus ni de pomme dorée (trop précieuse).
+  Pense à garder de la nourriture **dans la barre d'objets** : sinon le journal t'avertit.
+- **Contourner les monstres** (réglage de Baritone) : il choisit un trajet qui évite les monstres. Un peu plus
+  lent à calculer, donc désactivé au départ.
+
+> **Sur un serveur multijoueur**, la défense automatique peut être vue comme de la **triche** (risque de
+> bannissement). Elle est donc **désactivée à chaque fois que tu rejoins un serveur** ; si tu l'actives
+> quand même, un avertissement s'affiche. En solo, elle est activée par défaut.
+
+## Notifications
+
+Quand Baritone a fini (« Arrivé à destination »), quand tu meurs ou quand ton inventaire est plein :
+- un **message** s'affiche dans le jeu, au-dessus de la barre d'objets ;
+- la page affiche un **bandeau**, joue un petit **son** et fait **vibrer** le téléphone.
+
+Limites, imposées par les navigateurs (la page n'est pas en HTTPS) :
+- la page doit rester **ouverte** : rien n'arrive si elle est fermée ou si le téléphone est verrouillé ;
+- le son ne marche qu'après avoir **touché la page une fois** ;
+- **l'iPhone ne vibre pas** (Safari ne le permet pas), seul Android vibre.
 
 ## Sécurité
 
@@ -116,6 +157,8 @@ Le mod ouvre un petit serveur web sur le **port 8765**. Il est protégé ainsi :
 | « Bloqué 1 minute » | Trop de codes faux : attends une minute, puis rouvre le lien. |
 | « Serveur web indisponible (port 8765 déjà utilisé ?) » | Un autre programme utilise le port 8765. Ferme-le, puis relance le jeu. Le menu **B** marche quand même. |
 | `ERR_LOCAL_NETWORK_PERMISSION_MISSING` (Chrome Android) | Chrome n'a pas le droit d'accéder au réseau local : autorise « Appareils à proximité » pour Chrome (voir *Sur le téléphone*), puis recharge. |
+| « Faim ! Pas de nourriture dans la barre d'objets » (journal) | Mets de la nourriture dans ta barre d'objets (les 9 cases du bas) : il ne va pas la chercher dans le reste de l'inventaire. |
+| Il ne se défend pas sur un serveur | C'est voulu : active **Se défendre** dans Réglages (à tes risques, voir *Survie automatique*). |
 | « Commande inconnue ou invalide » | Baritone a refusé la commande : vérifie les noms de blocs ou d'entités (en anglais, ex. `diamond_ore`, `cow`). |
 
 ## Compiler le mod soi-même

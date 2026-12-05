@@ -244,7 +244,7 @@ public class ControlScreen extends Screen {
 
 	private void initWood() {
 		Wood[] woods = Wood.values();
-		int columns = 4;
+		int columns = 3; // 4 colonnes : « Biscornu (Nether) » dépassait du panneau
 		int colWidth = contentWidth / columns;
 		for (int i = 0; i < woods.length; i++) {
 			Wood wood = woods[i];
@@ -264,7 +264,7 @@ public class ControlScreen extends Screen {
 					})
 					.build());
 		}
-		int y = CONTENT_Y + 64;
+		int y = CONTENT_Y + 84; // 4 lignes de cases
 		field("wood.quantity", "Quantité (vide = sans limite)", left, y, 70, 6, "64");
 		actionButton("Couper", left + 80, y + 9, () -> CommandBuilder.chop(STATE.woods, STATE.get("wood.quantity")));
 	}

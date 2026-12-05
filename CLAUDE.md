@@ -221,7 +221,8 @@ Hôte réseau en plus pour les ressources du jeu : `resources.download.minecraft
 Avant la 1.1 : corriger d'abord les retours de test de la 1.0 par l'utilisateur.
 Une version publiée à la fois, chacune testée (si possible dans le vrai jeu), dans cet ordre :
 
-1. **1.1 Suivi** : temps restant + barre de progression (`estimatedTicksToGoal`), notification de fin de tâche,
+1. **1.1 Suivi** — **fait** (05/12/2026), avec en plus l'onglet **Bûcheron** et la **survie** (défense, repas),
+   demandés par l'utilisateur après son test de la 1.0 (Baritone se laissait tuer) : temps restant + barre de progression (`estimatedTicksToGoal`), notification de fin de tâche,
    journal des messages de Baritone sur la page, inventaire résumé (places libres, alerte « plein »).
    - Notification : **bandeau dans la page + son + vibration (Android) + message dans le jeu**.
      Pas de vraies notifications (exigent HTTPS) ; Safari iOS ne vibre pas ; rien si la page est fermée.
