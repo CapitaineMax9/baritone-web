@@ -53,7 +53,7 @@ public final class StatusReader {
 				baritone.active(), baritone.survivalPause(), baritone.process(), baritone.atGoal(), free,
 				(long) Math.floor(player.getX()), (long) Math.floor(player.getY()), (long) Math.floor(player.getZ())))) {
 			Journal.add(event.type(), event.text());
-			player.sendOverlayMessage(Component.literal("Baritone Web : " + event.text()).withStyle(ChatFormatting.GOLD));
+			player.sendOverlayMessage(Component.literal(Texts.tr("Baritone Web : ", "Baritone Web: ") + event.text()).withStyle(ChatFormatting.GOLD));
 		}
 	}
 
@@ -84,7 +84,7 @@ public final class StatusReader {
 
 	/**
 	 * Instantané de l'état, sans dépendance à Minecraft (testable).
-	 * JSON : {"connecte","x","y","z","vie","faim","actif","processus","objectif",
+	 * JSON : {"connecte","langue","x","y","z","vie","faim","actif","processus","objectif",
 	 * "tempsRestant" (secondes ou null),"progression" (0 à 1 ou null),"placesLibres","placesTotal"}.
 	 */
 	public record Snapshot(boolean connected, double x, double y, double z,
@@ -102,6 +102,7 @@ public final class StatusReader {
 		public String toJson() {
 			JsonObject json = new JsonObject();
 			json.addProperty("connecte", connected);
+			json.addProperty("langue", Texts.language()); // la page s'affiche dans la langue du jeu
 			if (connected) {
 				json.addProperty("x", round2(x));
 				json.addProperty("y", round2(y));

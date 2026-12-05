@@ -6,8 +6,11 @@ package fr.capitaine_max.baritoneweb;
  */
 public final class CommandValidator {
 	public static final int MAX_LENGTH = 256;
-	public static final String INVALID_MESSAGE =
-			"Commande vide, trop longue (" + MAX_LENGTH + " caractères max) ou avec des caractères interdits";
+	/** Message d'erreur dans la langue du jeu. */
+	public static String invalidMessage() {
+		return Texts.tr("Commande vide, trop longue (" + MAX_LENGTH + " caractères max) ou avec des caractères interdits",
+				"Empty command, too long (" + MAX_LENGTH + " characters max) or with forbidden characters");
+	}
 
 	private CommandValidator() {
 	}

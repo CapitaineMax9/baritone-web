@@ -37,7 +37,7 @@ public class PhoneScreen extends Screen {
 	private String error;
 
 	public PhoneScreen(Screen parent) {
-		super(Component.literal("Accès téléphone"));
+		super(Component.literal(Texts.tr("Accès téléphone", "Phone access")));
 		this.parent = parent;
 	}
 
@@ -54,51 +54,51 @@ public class PhoneScreen extends Screen {
 
 		boolean on = BaritoneWebMod.isPhoneAccess();
 		int y = 20;
-		addRenderableWidget(Button.builder(Component.literal("Accès téléphone : ")
-								.append(Component.literal(on ? "Oui" : "Non").withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED)),
+		addRenderableWidget(Button.builder(Component.literal(Texts.tr("Accès téléphone : ", "Phone access: "))
+								.append(Component.literal(on ? Texts.tr("Oui", "Yes") : Texts.tr("Non", "No")).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED)),
 						b -> {
 							BaritoneWebMod.setPhoneAccess(!on);
 							rebuildWidgets();
 						})
 				.bounds(panelLeft, y, 200, 20)
 				.tooltip(Tooltip.create(Component.literal(
-						"Oui : le mod écoute aussi sur ton réseau Wi-Fi (toujours protégé par le code). "
-								+ "Non : seulement ce PC.")))
+						Texts.tr("Oui : le mod écoute aussi sur ton réseau Wi-Fi (toujours protégé par le code). ", "Yes: the mod also listens on your Wi-Fi network (still protected by the code). ")
+								+ Texts.tr("Non : seulement ce PC.", "No: this PC only."))))
 				.build());
 
-		addRenderableWidget(Button.builder(Component.literal("Nouveau code"), b -> {
+		addRenderableWidget(Button.builder(Component.literal(Texts.tr("Nouveau code", "New code")), b -> {
 					BaritoneWebMod.regenerateToken();
 					rebuildWidgets();
 				})
 				.bounds(panelLeft, y + 24, 110, 20)
 				.tooltip(Tooltip.create(Component.literal(
-						"Crée un nouveau code d'accès : les pages déjà ouvertes (PC et téléphone) ne marcheront plus.")))
+						Texts.tr("Crée un nouveau code d'accès : les pages déjà ouvertes (PC et téléphone) ne marcheront plus.", "Creates a new access code: pages already open (PC and phone) will stop working."))))
 				.build());
 
 		boolean keep = BaritoneWebMod.isKeepToken();
-		addRenderableWidget(Button.builder(Component.literal("Garder le code : ")
-								.append(Component.literal(keep ? "Oui" : "Non").withStyle(keep ? ChatFormatting.GREEN : ChatFormatting.RED)),
+		addRenderableWidget(Button.builder(Component.literal(Texts.tr("Garder le code : ", "Keep code: "))
+								.append(Component.literal(keep ? Texts.tr("Oui", "Yes") : Texts.tr("Non", "No")).withStyle(keep ? ChatFormatting.GREEN : ChatFormatting.RED)),
 						b -> {
 							BaritoneWebMod.setKeepToken(!keep);
 							rebuildWidgets();
 						})
 				.bounds(panelLeft + 116, y + 24, 150, 20)
 				.tooltip(Tooltip.create(Component.literal(
-						"Oui : le même code reste valable après avoir fermé le jeu, pour l'icône sur l'écran d'accueil "
-								+ "du téléphone. Non : nouveau code à chaque lancement (plus sûr).")))
+						Texts.tr("Oui : le même code reste valable après avoir fermé le jeu, pour l'icône sur l'écran d'accueil ", "Yes: the same code stays valid after closing the game, for the icon on the phone's ")
+								+ Texts.tr("du téléphone. Non : nouveau code à chaque lancement (plus sûr).", "home screen. No: a new code at each launch (safer)."))))
 				.build());
 
 		if (on && addresses.size() > 1) {
-			addRenderableWidget(Button.builder(Component.literal("Autre adresse (" + (addressIndex + 1) + "/" + addresses.size() + ")"), b -> {
+			addRenderableWidget(Button.builder(Component.literal(Texts.tr("Autre adresse (", "Other address (") + (addressIndex + 1) + "/" + addresses.size() + ")"), b -> {
 						addressIndex = (addressIndex + 1) % addresses.size();
 						rebuildWidgets();
 					})
 					.bounds(panelLeft + 206, y, 140, 20)
-					.tooltip(Tooltip.create(Component.literal("Le PC a plusieurs adresses : prends celle du même Wi-Fi que le téléphone.")))
+					.tooltip(Tooltip.create(Component.literal(Texts.tr("Le PC a plusieurs adresses : prends celle du même Wi-Fi que le téléphone.", "The PC has several addresses: pick the one on the same Wi-Fi as the phone."))))
 					.build());
 		}
 
-		addRenderableWidget(Button.builder(Component.literal("Retour"), b -> onClose())
+		addRenderableWidget(Button.builder(Component.literal(Texts.tr("Retour", "Back")), b -> onClose())
 				.bounds(panelLeft, height - 24, 70, 20).build());
 	}
 
@@ -111,12 +111,12 @@ public class PhoneScreen extends Screen {
 			return;
 		}
 		if (!BaritoneWebMod.isWebServerRunning()) {
-			error = "Serveur web arrêté (port " + WebServer.DEFAULT_PORT + " déjà utilisé ?)";
+			error = Texts.tr("Serveur web arrêté (port ", "Web server stopped (port ") + WebServer.DEFAULT_PORT + Texts.tr(" déjà utilisé ?)", " already in use?)");
 			return;
 		}
 		addresses = PhoneAccess.lanAddresses(HostValidator.readLocalIpv4Addresses());
 		if (addresses.isEmpty()) {
-			error = "Aucune adresse Wi-Fi trouvée : le PC est-il connecté à un réseau ?";
+			error = Texts.tr("Aucune adresse Wi-Fi trouvée : le PC est-il connecté à un réseau ?", "No Wi-Fi address found: is the PC connected to a network?");
 			return;
 		}
 		if (addressIndex >= addresses.size()) {
@@ -140,14 +140,14 @@ public class PhoneScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-		graphics.centeredText(font, Component.literal("Accès téléphone").withStyle(ChatFormatting.BOLD), width / 2, 6, GOLD);
+		graphics.centeredText(font, Component.literal(Texts.tr("Accès téléphone", "Phone access")).withStyle(ChatFormatting.BOLD), width / 2, 6, GOLD);
 
 		int top = 70;
 		int bottom = height - 30;
 		if (!BaritoneWebMod.isPhoneAccess()) {
-			wrapped(graphics, "Active « Accès téléphone » pour afficher le QR code. Le mod écoutera alors aussi "
-					+ "sur ton réseau Wi-Fi ; il reste protégé par le code d'accès.", top, GRAY);
-			wrapped(graphics, "Le code change à chaque lancement du jeu et avec « Nouveau code ».", top + 34, GRAY);
+			wrapped(graphics, Texts.tr("Active « Accès téléphone » pour afficher le QR code. Le mod écoutera alors aussi ", "Turn on \"Phone access\" to show the QR code. The mod will then also listen ")
+					+ Texts.tr("sur ton réseau Wi-Fi ; il reste protégé par le code d'accès.", "on your Wi-Fi network; it stays protected by the access code."), top, GRAY);
+			wrapped(graphics, Texts.tr("Le code change à chaque lancement du jeu et avec « Nouveau code ».", "The code changes at each game launch and with \"New code\"."), top + 34, GRAY);
 			return;
 		}
 		if (error != null) {
@@ -176,12 +176,12 @@ public class PhoneScreen extends Screen {
 
 		int textWidth = panelWidth - qrSize - 12;
 		int y = top;
-		y = wrapped(graphics, "1. Mets le téléphone sur le même Wi-Fi que ce PC.", y, WHITE, textWidth) + 4;
-		y = wrapped(graphics, "2. Scanne le QR code avec l'appareil photo.", y, WHITE, textWidth) + 4;
-		y = wrapped(graphics, "3. Si la page ne s'ouvre pas : autorise Java dans le pare-feu de Windows.", y, WHITE, textWidth) + 8;
-		y = wrapped(graphics, "Adresse :", y, GRAY, textWidth);
+		y = wrapped(graphics, Texts.tr("1. Mets le téléphone sur le même Wi-Fi que ce PC.", "1. Connect the phone to the same Wi-Fi as this PC."), y, WHITE, textWidth) + 4;
+		y = wrapped(graphics, Texts.tr("2. Scanne le QR code avec l'appareil photo.", "2. Scan the QR code with the camera."), y, WHITE, textWidth) + 4;
+		y = wrapped(graphics, Texts.tr("3. Si la page ne s'ouvre pas : autorise Java dans le pare-feu de Windows.", "3. If the page does not open: allow Java in the Windows firewall."), y, WHITE, textWidth) + 8;
+		y = wrapped(graphics, Texts.tr("Adresse :", "Address:"), y, GRAY, textWidth);
 		wrapped(graphics, url, y, AQUA, textWidth);
-		graphics.text(font, "● Serveur ouvert sur le Wi-Fi", panelLeft + 78, height - 18, GREEN, true);
+		graphics.text(font, Texts.tr("● Serveur ouvert sur le Wi-Fi", "● Server open on the Wi-Fi"), panelLeft + 78, height - 18, GREEN, true);
 	}
 
 	private int wrapped(GuiGraphicsExtractor graphics, String text, int y, int color) {

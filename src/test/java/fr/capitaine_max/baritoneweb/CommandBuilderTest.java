@@ -74,7 +74,7 @@ class CommandBuilderTest {
 		assertEquals("tunnel", ok(CommandBuilder.free("  #tunnel ")));
 		assertEquals("wp goto maison", ok(CommandBuilder.free("wp goto maison")));
 		assertEquals("Tape une commande Baritone (ex. mine diamond_ore)", err(CommandBuilder.free(" # ")));
-		assertEquals(CommandValidator.INVALID_MESSAGE, err(CommandBuilder.free("mine\nstop")));
+		assertEquals(CommandValidator.invalidMessage(), err(CommandBuilder.free("mine\nstop")));
 	}
 
 	@Test
@@ -146,7 +146,7 @@ class CommandBuilderTest {
 	/** Les bois du menu et ceux de la page doivent être les mêmes, dans le même ordre. */
 	@Test
 	void memesBoisQueLaPage() throws Exception {
-		List<String> attendus = Arrays.stream(Wood.values()).map(w -> w.label + "=" + w.ids).toList();
+		List<String> attendus = Arrays.stream(Wood.values()).map(w -> w.fr + "=" + w.ids).toList();
 		assertEquals(attendus, listeDeLaPage(page(), "BOIS"));
 	}
 
@@ -161,7 +161,7 @@ class CommandBuilderTest {
 		while (m.find()) {
 			dansLaPage.add(m.group(1) + "=" + m.group(2));
 		}
-		List<String> attendus = Arrays.stream(Ore.values()).map(o -> o.label + "=" + o.ids).toList();
+		List<String> attendus = Arrays.stream(Ore.values()).map(o -> o.fr + "=" + o.ids).toList();
 		assertEquals(attendus, dansLaPage);
 	}
 }

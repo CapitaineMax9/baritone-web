@@ -69,12 +69,12 @@ public class WebServer {
 
 		/** Favoris du monde actuel (JSON, voir {@link Waypoints#toJson}). */
 		default CompletableFuture<String> waypoints() {
-			return CompletableFuture.failedFuture(new UnsupportedOperationException("Favoris indisponibles"));
+			return CompletableFuture.failedFuture(new UnsupportedOperationException(Texts.tr("Favoris indisponibles", "Waypoints unavailable")));
 		}
 
 		/** Enregistre, rejoint ou supprime un favori (demande déjà vérifiée). */
 		default CompletableFuture<ActionResult> waypointAction(Waypoints.Request request) {
-			return CompletableFuture.completedFuture(ActionResult.error("Favoris indisponibles"));
+			return CompletableFuture.completedFuture(ActionResult.error(Texts.tr("Favoris indisponibles", "Waypoints unavailable")));
 		}
 
 		/** Dernières commandes réussies (JSON, voir {@link CommandHistory#toJson()}). */
@@ -170,7 +170,7 @@ public class WebServer {
 		return exchange -> {
 			if (!hostValidator.isAllowed(exchange.getRequestHeaders().getFirst("Host"))) {
 				try (exchange) {
-					sendText(exchange, 403, "Adresse refusée : utilise 127.0.0.1, localhost ou l'IP locale du PC");
+					sendText(exchange, 403, Texts.tr("Adresse refusée : utilise 127.0.0.1, localhost ou l'IP locale du PC", "Address refused: use 127.0.0.1, localhost or the PC's local IP"));
 				}
 				return;
 			}
@@ -178,7 +178,7 @@ public class WebServer {
 				String ip = exchange.getRemoteAddress().getAddress().getHostAddress();
 				if (limiter.isBlocked(ip)) {
 					try (exchange) {
-						sendResult(exchange, 429, false, "Trop de codes faux : réessaie dans une minute");
+						sendResult(exchange, 429, false, Texts.tr("Trop de codes faux : réessaie dans une minute", "Too many wrong codes: try again in a minute"));
 					}
 					return;
 				}
@@ -186,7 +186,7 @@ public class WebServer {
 				if (given == null || given.isEmpty()) {
 					// Pas de code : pas compté comme un essai (page ouverte sans le lien)
 					try (exchange) {
-						sendResult(exchange, 401, false, "Code d'accès manquant : ouvre le lien affiché dans le chat du jeu");
+						sendResult(exchange, 401, false, Texts.tr("Code d'accès manquant : ouvre le lien affiché dans le chat du jeu", "Missing access code: open the link shown in the game chat"));
 					}
 					return;
 				}
@@ -194,9 +194,9 @@ public class WebServer {
 					boolean blocked = limiter.recordFailure(ip);
 					try (exchange) {
 						if (blocked) {
-							sendResult(exchange, 429, false, "Trop de codes faux : réessaie dans une minute");
+							sendResult(exchange, 429, false, Texts.tr("Trop de codes faux : réessaie dans une minute", "Too many wrong codes: try again in a minute"));
 						} else {
-							sendResult(exchange, 401, false, "Code d'accès invalide : rouvre le lien du chat ou rescanne le QR code");
+							sendResult(exchange, 401, false, Texts.tr("Code d'accès invalide : rouvre le lien du chat ou rescanne le QR code", "Invalid access code: reopen the chat link or scan the QR code again"));
 						}
 					}
 					return;
@@ -214,16 +214,16 @@ public class WebServer {
 		try (exchange) {
 			String[] file = STATIC_FILES.get(exchange.getRequestURI().getPath());
 			if (file == null) {
-				sendText(exchange, 404, "Page introuvable");
+				sendText(exchange, 404, Texts.tr("Page introuvable", "Page not found"));
 				return;
 			}
 			if (!"GET".equals(exchange.getRequestMethod())) {
-				sendText(exchange, 405, "Méthode non autorisée");
+				sendText(exchange, 405, Texts.tr("Méthode non autorisée", "Method not allowed"));
 				return;
 			}
 			byte[] content = readResource(file[0]);
 			if (content == null) {
-				sendText(exchange, 500, "Fichier absent du mod");
+				sendText(exchange, 500, Texts.tr("Fichier absent du mod", "File missing from the mod"));
 				return;
 			}
 			send(exchange, 200, file[1], content);
@@ -233,14 +233,14 @@ public class WebServer {
 	/** /api/... inconnu (le code d'accès a déjà été vérifié). */
 	private void handleUnknownApi(HttpExchange exchange) throws IOException {
 		try (exchange) {
-			sendResult(exchange, 404, false, "Route inconnue");
+			sendResult(exchange, 404, false, Texts.tr("Route inconnue", "Unknown route"));
 		}
 	}
 
 	private void handleStatus(HttpExchange exchange) throws IOException {
 		try (exchange) {
 			if (!"GET".equals(exchange.getRequestMethod())) {
-				sendText(exchange, 405, "Méthode non autorisée");
+				sendText(exchange, 405, Texts.tr("Méthode non autorisée", "Method not allowed"));
 				return;
 			}
 			sendJson(exchange, 200, backend.statusJson());
@@ -251,17 +251,17 @@ public class WebServer {
 	private void handleCommand(HttpExchange exchange) throws IOException {
 		try (exchange) {
 			if (!"POST".equals(exchange.getRequestMethod())) {
-				sendText(exchange, 405, "Méthode non autorisée");
+				sendText(exchange, 405, Texts.tr("Méthode non autorisée", "Method not allowed"));
 				return;
 			}
 			JsonObject body = readJsonObject(exchange);
 			if (body == null) {
-				sendResult(exchange, ActionResult.error("Requête invalide : JSON attendu, par exemple {\"cmd\":\"mine 64 diamond_ore\"}"));
+				sendResult(exchange, ActionResult.error(Texts.tr("Requête invalide : JSON attendu, par exemple {\"cmd\":\"mine 64 diamond_ore\"}", "Invalid request: JSON expected, for example {\"cmd\":\"mine 64 diamond_ore\"}")));
 				return;
 			}
 			JsonElement cmd = body.get("cmd");
 			if (cmd == null || !cmd.isJsonPrimitive() || !cmd.getAsJsonPrimitive().isString()) {
-				sendResult(exchange, ActionResult.error("Champ \"cmd\" manquant"));
+				sendResult(exchange, ActionResult.error(Texts.tr("Champ \"cmd\" manquant", "Missing \"cmd\" field")));
 				return;
 			}
 			sendResult(exchange, await(backend.command(cmd.getAsString())));
@@ -272,7 +272,7 @@ public class WebServer {
 	private void handleStop(HttpExchange exchange) throws IOException {
 		try (exchange) {
 			if (!"POST".equals(exchange.getRequestMethod())) {
-				sendText(exchange, 405, "Méthode non autorisée");
+				sendText(exchange, 405, Texts.tr("Méthode non autorisée", "Method not allowed"));
 				return;
 			}
 			sendResult(exchange, await(backend.stop()));
@@ -292,22 +292,22 @@ public class WebServer {
 					sendJson(exchange, 200, backend.waypoints().get(GAME_TIMEOUT_SECONDS, TimeUnit.SECONDS));
 				} catch (InterruptedException e) {
 					Thread.currentThread().interrupt();
-					sendResult(exchange, ActionResult.error("Requête interrompue"));
+					sendResult(exchange, ActionResult.error(Texts.tr("Requête interrompue", "Request interrupted")));
 				} catch (TimeoutException e) {
-					sendResult(exchange, ActionResult.error("Minecraft ne répond pas (délai dépassé)"));
+					sendResult(exchange, ActionResult.error(Texts.tr("Minecraft ne répond pas (délai dépassé)", "Minecraft is not responding (timed out)")));
 				} catch (ExecutionException e) {
-					sendResult(exchange, ActionResult.error("Erreur : " + ActionResult.describe(e.getCause())));
+					sendResult(exchange, ActionResult.error(Texts.tr("Erreur : ", "Error: ") + ActionResult.describe(e.getCause())));
 				}
 				return;
 			}
 			if (!"POST".equals(method)) {
-				sendText(exchange, 405, "Méthode non autorisée");
+				sendText(exchange, 405, Texts.tr("Méthode non autorisée", "Method not allowed"));
 				return;
 			}
 			JsonObject body = readJsonObject(exchange);
 			Waypoints.Action action = body == null ? null : Waypoints.Action.parse(stringField(body, "action"));
 			if (action == null) {
-				sendResult(exchange, ActionResult.error("Action inconnue : enregistrer, maison, aller, supprimer, rentrer ou mort"));
+				sendResult(exchange, ActionResult.error(Texts.tr("Action inconnue : enregistrer, maison, aller, supprimer, rentrer ou mort", "Unknown action: enregistrer, maison, aller, supprimer, rentrer or mort")));
 				return;
 			}
 			String name = null;
@@ -315,15 +315,15 @@ public class WebServer {
 			if (action == Waypoints.Action.ENREGISTRER) {
 				name = Waypoints.cleanName(stringField(body, "nom"));
 				if (name == null) {
-					sendResult(exchange, ActionResult.error("Nom invalide : 1 à " + Waypoints.MAX_NAME_LENGTH
-							+ " lettres, chiffres, espaces, _ ' -"));
+					sendResult(exchange, ActionResult.error(Texts.tr("Nom invalide : 1 à ", "Invalid name: 1 to ") + Waypoints.MAX_NAME_LENGTH
+							+ Texts.tr(" lettres, chiffres, espaces, _ ' -", " letters, digits, spaces, _ ' -")));
 					return;
 				}
 			}
 			if (action == Waypoints.Action.ALLER || action == Waypoints.Action.SUPPRIMER) {
 				id = stringField(body, "id");
 				if (id == null || id.length() > 100) {
-					sendResult(exchange, ActionResult.error("Favori manquant"));
+					sendResult(exchange, ActionResult.error(Texts.tr("Favori manquant", "Missing waypoint")));
 					return;
 				}
 			}
@@ -335,7 +335,7 @@ public class WebServer {
 	private void handleHistory(HttpExchange exchange) throws IOException {
 		try (exchange) {
 			if (!"GET".equals(exchange.getRequestMethod())) {
-				sendText(exchange, 405, "Méthode non autorisée");
+				sendText(exchange, 405, Texts.tr("Méthode non autorisée", "Method not allowed"));
 				return;
 			}
 			sendJson(exchange, 200, backend.historyJson());
@@ -352,7 +352,7 @@ public class WebServer {
 	private void handleJournal(HttpExchange exchange) throws IOException {
 		try (exchange) {
 			if (!"GET".equals(exchange.getRequestMethod())) {
-				sendText(exchange, 405, "Méthode non autorisée");
+				sendText(exchange, 405, Texts.tr("Méthode non autorisée", "Method not allowed"));
 				return;
 			}
 			long after = 0;
@@ -362,7 +362,7 @@ public class WebServer {
 					if (part.startsWith("depuis=")) {
 						String value = part.substring("depuis=".length());
 						if (!value.matches("\\d{1,18}")) {
-							sendResult(exchange, ActionResult.error("Paramètre « depuis » invalide"));
+							sendResult(exchange, ActionResult.error(Texts.tr("Paramètre « depuis » invalide", "Invalid \"depuis\" parameter")));
 							return;
 						}
 						after = Long.parseLong(value);
@@ -386,13 +386,13 @@ public class WebServer {
 					values = backend.settings().get(GAME_TIMEOUT_SECONDS, TimeUnit.SECONDS);
 				} catch (InterruptedException e) {
 					Thread.currentThread().interrupt();
-					sendResult(exchange, ActionResult.error("Requête interrompue"));
+					sendResult(exchange, ActionResult.error(Texts.tr("Requête interrompue", "Request interrupted")));
 					return;
 				} catch (TimeoutException e) {
-					sendResult(exchange, ActionResult.error("Minecraft ne répond pas (délai dépassé)"));
+					sendResult(exchange, ActionResult.error(Texts.tr("Minecraft ne répond pas (délai dépassé)", "Minecraft is not responding (timed out)")));
 					return;
 				} catch (ExecutionException e) {
-					sendResult(exchange, ActionResult.error("Erreur : " + ActionResult.describe(e.getCause())));
+					sendResult(exchange, ActionResult.error(Texts.tr("Erreur : ", "Error: ") + ActionResult.describe(e.getCause())));
 					return;
 				}
 				JsonObject json = new JsonObject();
@@ -401,23 +401,23 @@ public class WebServer {
 				return;
 			}
 			if (!"POST".equals(method)) {
-				sendText(exchange, 405, "Méthode non autorisée");
+				sendText(exchange, 405, Texts.tr("Méthode non autorisée", "Method not allowed"));
 				return;
 			}
 			JsonObject body = readJsonObject(exchange);
 			if (body == null || body.isEmpty()) {
-				sendResult(exchange, ActionResult.error("Requête invalide : JSON attendu, par exemple {\"allowBreak\":false}"));
+				sendResult(exchange, ActionResult.error(Texts.tr("Requête invalide : JSON attendu, par exemple {\"allowBreak\":false}", "Invalid request: JSON expected, for example {\"allowBreak\":false}")));
 				return;
 			}
 			Map<String, Boolean> changes = new LinkedHashMap<>();
 			for (Map.Entry<String, JsonElement> entry : body.entrySet()) {
 				JsonElement value = entry.getValue();
 				if (!ToggleSettings.isKnown(entry.getKey())) {
-					sendResult(exchange, ActionResult.error("Réglage inconnu : " + entry.getKey()));
+					sendResult(exchange, ActionResult.error(Texts.tr("Réglage inconnu : ", "Unknown setting: ") + entry.getKey()));
 					return;
 				}
 				if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
-					sendResult(exchange, ActionResult.error("Valeur Oui/Non (true/false) attendue pour " + entry.getKey()));
+					sendResult(exchange, ActionResult.error(Texts.tr("Valeur Oui/Non (true/false) attendue pour ", "Yes/No value (true/false) expected for ") + entry.getKey()));
 					return;
 				}
 				changes.put(entry.getKey(), value.getAsBoolean());
@@ -433,12 +433,12 @@ public class WebServer {
 		try {
 			return future.get(GAME_TIMEOUT_SECONDS, TimeUnit.SECONDS);
 		} catch (TimeoutException e) {
-			return ActionResult.error("Minecraft ne répond pas (délai dépassé)");
+			return ActionResult.error(Texts.tr("Minecraft ne répond pas (délai dépassé)", "Minecraft is not responding (timed out)"));
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			return ActionResult.error("Requête interrompue");
+			return ActionResult.error(Texts.tr("Requête interrompue", "Request interrupted"));
 		} catch (ExecutionException e) {
-			return ActionResult.error("Erreur : " + ActionResult.describe(e.getCause()));
+			return ActionResult.error(Texts.tr("Erreur : ", "Error: ") + ActionResult.describe(e.getCause()));
 		}
 	}
 

@@ -15,7 +15,7 @@ class StatusSnapshotTest {
 
 	@Test
 	void deconnecte() {
-		assertEquals("{\"connecte\":false}", StatusReader.Snapshot.DISCONNECTED.toJson());
+		assertEquals("{\"connecte\":false,\"langue\":\"fr\"}", StatusReader.Snapshot.DISCONNECTED.toJson());
 	}
 
 	@Test

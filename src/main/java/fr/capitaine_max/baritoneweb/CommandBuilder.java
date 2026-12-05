@@ -39,87 +39,119 @@ public final class CommandBuilder {
 
 		/** Texte affiché : « goto 1 2 3 », ou « goal 1 2 puis #elytra » pour plusieurs commandes. */
 		public String command() {
-			return isOk() ? String.join(" puis #", commands) : null;
+			return isOk() ? String.join(Texts.tr(" puis #", " then #"), commands) : null;
 		}
 	}
 
 	public enum GotoMode {
-		XYZ("X Y Z"), XZ("X Z"), Y("Hauteur Y"), BLOCK("Un bloc"), SURFACE("Surface"), ELYTRA("Élytres");
+		XYZ("X Y Z", "X Y Z"), XZ("X Z", "X Z"), Y("Hauteur Y", "Height Y"), BLOCK("Un bloc", "A block"),
+		SURFACE("Surface", "Surface"), ELYTRA("Élytres", "Elytra");
 
-		public final String label;
+		public final String fr;
+		public final String en;
 
-		GotoMode(String label) {
-			this.label = label;
+		GotoMode(String fr, String en) {
+			this.fr = fr;
+			this.en = en;
+		}
+
+		public String label() {
+			return Texts.tr(fr, en);
 		}
 	}
 
 	public enum ExploreMode {
-		EXPLORE("Explorer"), TUNNEL("Tunnel");
+		EXPLORE("Explorer", "Explore"), TUNNEL("Tunnel", "Tunnel");
 
-		public final String label;
+		public final String fr;
+		public final String en;
 
-		ExploreMode(String label) {
-			this.label = label;
+		ExploreMode(String fr, String en) {
+			this.fr = fr;
+			this.en = en;
+		}
+
+		public String label() {
+			return Texts.tr(fr, en);
 		}
 	}
 
 	public enum FollowMode {
-		PLAYER("Un joueur"), PLAYERS("Tous les joueurs"), ENTITY("Une entité"), ENTITIES("Toutes les entités");
+		PLAYER("Un joueur", "A player"), PLAYERS("Tous les joueurs", "All players"),
+		ENTITY("Une entité", "An entity"), ENTITIES("Toutes les entités", "All entities");
 
-		public final String label;
+		public final String fr;
+		public final String en;
 
-		FollowMode(String label) {
-			this.label = label;
+		FollowMode(String fr, String en) {
+			this.fr = fr;
+			this.en = en;
+		}
+
+		public String label() {
+			return Texts.tr(fr, en);
 		}
 	}
 
 	/** Minerais proposés (même liste que MINERAIS dans index.html). */
 	public enum Ore {
-		DIAMOND("Diamant", "diamond_ore deepslate_diamond_ore", true),
-		IRON("Fer", "iron_ore deepslate_iron_ore", false),
-		GOLD("Or", "gold_ore deepslate_gold_ore", false),
-		COAL("Charbon", "coal_ore deepslate_coal_ore", false),
-		COPPER("Cuivre", "copper_ore deepslate_copper_ore", false),
-		REDSTONE("Redstone", "redstone_ore deepslate_redstone_ore", false),
-		LAPIS("Lapis-lazuli", "lapis_ore deepslate_lapis_ore", false),
-		EMERALD("Émeraude", "emerald_ore deepslate_emerald_ore", false),
-		QUARTZ("Quartz (Nether)", "nether_quartz_ore", false),
-		ANCIENT_DEBRIS("Débris antiques", "ancient_debris", false);
+		DIAMOND("Diamant", "Diamond", "diamond_ore deepslate_diamond_ore", true),
+		IRON("Fer", "Iron", "iron_ore deepslate_iron_ore", false),
+		GOLD("Or", "Gold", "gold_ore deepslate_gold_ore", false),
+		COAL("Charbon", "Coal", "coal_ore deepslate_coal_ore", false),
+		COPPER("Cuivre", "Copper", "copper_ore deepslate_copper_ore", false),
+		REDSTONE("Redstone", "Redstone", "redstone_ore deepslate_redstone_ore", false),
+		LAPIS("Lapis-lazuli", "Lapis lazuli", "lapis_ore deepslate_lapis_ore", false),
+		EMERALD("Émeraude", "Emerald", "emerald_ore deepslate_emerald_ore", false),
+		QUARTZ("Quartz (Nether)", "Quartz (Nether)", "nether_quartz_ore", false),
+		ANCIENT_DEBRIS("Débris antiques", "Ancient debris", "ancient_debris", false);
 
-		public final String label;
+		public final String fr;
+		public final String en;
 		public final String ids;
 		public final boolean checkedByDefault;
 
-		Ore(String label, String ids, boolean checkedByDefault) {
-			this.label = label;
+		Ore(String fr, String en, String ids, boolean checkedByDefault) {
+			this.fr = fr;
+			this.en = en;
 			this.ids = ids;
 			this.checkedByDefault = checkedByDefault;
+		}
+
+		public String label() {
+			return Texts.tr(fr, en);
 		}
 	}
 
 	/** Bois proposés dans l'onglet Bûcheron (même liste que BOIS dans index.html). */
 	public enum Wood {
-		OAK("Chêne", "oak_log", true),
-		BIRCH("Bouleau", "birch_log", false),
-		SPRUCE("Sapin", "spruce_log", false),
-		JUNGLE("Jungle", "jungle_log", false),
-		ACACIA("Acacia", "acacia_log", false),
-		DARK_OAK("Chêne noir", "dark_oak_log", false),
-		MANGROVE("Palétuvier", "mangrove_log", false),
-		CHERRY("Cerisier", "cherry_log", false),
-		PALE_OAK("Chêne pâle", "pale_oak_log", false),
-		POPLAR("Peuplier", "poplar_log", false),
-		CRIMSON("Carmin", "crimson_stem", false),
-		WARPED("Biscornu", "warped_stem", false);
+		OAK("Chêne", "Oak", "oak_log", true),
+		BIRCH("Bouleau", "Birch", "birch_log", false),
+		SPRUCE("Sapin", "Spruce", "spruce_log", false),
+		JUNGLE("Jungle", "Jungle", "jungle_log", false),
+		ACACIA("Acacia", "Acacia", "acacia_log", false),
+		DARK_OAK("Chêne noir", "Dark oak", "dark_oak_log", false),
+		MANGROVE("Palétuvier", "Mangrove", "mangrove_log", false),
+		CHERRY("Cerisier", "Cherry", "cherry_log", false),
+		PALE_OAK("Chêne pâle", "Pale oak", "pale_oak_log", false),
+		POPLAR("Peuplier", "Poplar", "poplar_log", false),
+		CRIMSON("Carmin", "Crimson", "crimson_stem", false),
+		WARPED("Biscornu", "Warped", "warped_stem", false);
 
-		public final String label;
+		public final String fr;
+		public final String en;
 		public final String ids;
 		public final boolean checkedByDefault;
 
-		Wood(String label, String ids, boolean checkedByDefault) {
-			this.label = label;
+		Wood(String fr, String en, String ids, boolean checkedByDefault) {
+			this.fr = fr;
+			this.en = en;
 			this.ids = ids;
 			this.checkedByDefault = checkedByDefault;
+		}
+
+		public String label() {
+			return Texts.tr(fr, en);
 		}
 	}
 
@@ -139,10 +171,10 @@ public final class CommandBuilder {
 		if (mode == GotoMode.ELYTRA) {
 			String xs = x.strip(), zs = z.strip();
 			if (xs.isEmpty() || zs.isEmpty()) {
-				return Result.error("Indique X et Z de la destination");
+				return Result.error(Texts.tr("Indique X et Z de la destination", "Enter the destination X and Z"));
 			}
 			if (!isCoord(xs) || !isCoord(zs)) {
-				return Result.error("X et Z doivent être des nombres entiers ou ~");
+				return Result.error(Texts.tr("X et Z doivent être des nombres entiers ou ~", "X and Z must be whole numbers or ~"));
 			}
 			// L'objectif d'abord, puis le vol (Baritone vole vers l'objectif en cours)
 			return Result.ok("goal " + xs + " " + zs, "elytra");
@@ -150,10 +182,10 @@ public final class CommandBuilder {
 		if (mode == GotoMode.BLOCK) {
 			String b = block.strip().toLowerCase(Locale.ROOT);
 			if (b.isEmpty()) {
-				return Result.error("Indique un bloc (ex. crafting_table)");
+				return Result.error(Texts.tr("Indique un bloc (ex. crafting_table)", "Enter a block (e.g. crafting_table)"));
 			}
 			if (!NAME.matcher(b).matches()) {
-				return Result.error("Nom de bloc invalide (lettres minuscules, chiffres, _ )");
+				return Result.error(Texts.tr("Nom de bloc invalide (lettres minuscules, chiffres, _ )", "Invalid block name (lowercase letters, digits, _ )"));
 			}
 			return Result.ok("goto " + b);
 		}
@@ -170,10 +202,10 @@ public final class CommandBuilder {
 				default -> z;
 			}).strip();
 			if (v.isEmpty()) {
-				return Result.error("Indique " + String.join(", ", Arrays.stream(names).map(s -> s.toUpperCase(Locale.ROOT)).toList()));
+				return Result.error(Texts.tr("Indique ", "Enter ") + String.join(", ", Arrays.stream(names).map(s -> s.toUpperCase(Locale.ROOT)).toList()));
 			}
 			if (!isCoord(v)) {
-				return Result.error(n.toUpperCase(Locale.ROOT) + " doit être un nombre entier ou ~");
+				return Result.error(n.toUpperCase(Locale.ROOT) + Texts.tr(" doit être un nombre entier ou ~", " must be a whole number or ~"));
 			}
 			values.add(v);
 		}
@@ -182,11 +214,11 @@ public final class CommandBuilder {
 
 	public static Result mine(Collection<Ore> ores, String quantity) {
 		if (ores.isEmpty()) {
-			return Result.error("Coche au moins un minerai");
+			return Result.error(Texts.tr("Coche au moins un minerai", "Tick at least one ore"));
 		}
 		String q = quantity.strip();
 		if (!q.isEmpty() && !POSITIVE_INT.matcher(q).matches()) {
-			return Result.error("La quantité doit être un nombre entier positif");
+			return Result.error(Texts.tr("La quantité doit être un nombre entier positif", "The amount must be a positive whole number"));
 		}
 		List<String> ids = new ArrayList<>();
 		for (Ore ore : Ore.values()) { // ordre fixe, comme sur la page
@@ -200,11 +232,11 @@ public final class CommandBuilder {
 	/** Bûcheron : Baritone « mine » les troncs choisis (il coupe les arbres). */
 	public static Result chop(Collection<Wood> woods, String quantity) {
 		if (woods.isEmpty()) {
-			return Result.error("Coche au moins un bois");
+			return Result.error(Texts.tr("Coche au moins un bois", "Tick at least one wood"));
 		}
 		String q = quantity.strip();
 		if (!q.isEmpty() && !POSITIVE_INT.matcher(q).matches()) {
-			return Result.error("La quantité doit être un nombre entier positif");
+			return Result.error(Texts.tr("La quantité doit être un nombre entier positif", "The amount must be a positive whole number"));
 		}
 		List<String> ids = new ArrayList<>();
 		for (Wood wood : Wood.values()) { // ordre fixe, comme sur la page
@@ -218,16 +250,16 @@ public final class CommandBuilder {
 	/** Commande libre : n'importe quelle commande Baritone, avec ou sans « # ». */
 	public static Result free(String text) {
 		if (text == null || text.strip().isEmpty() || text.strip().equals("#")) {
-			return Result.error("Tape une commande Baritone (ex. mine diamond_ore)");
+			return Result.error(Texts.tr("Tape une commande Baritone (ex. mine diamond_ore)", "Type a Baritone command (e.g. mine diamond_ore)"));
 		}
 		String command = CommandValidator.normalize(text);
-		return command == null ? Result.error(CommandValidator.INVALID_MESSAGE) : Result.ok(command);
+		return command == null ? Result.error(CommandValidator.invalidMessage()) : Result.ok(command);
 	}
 
 	public static Result farm(String radius) {
 		String r = radius.strip();
 		if (!r.isEmpty() && !POSITIVE_INT.matcher(r).matches()) {
-			return Result.error("Le rayon doit être un nombre entier positif");
+			return Result.error(Texts.tr("Le rayon doit être un nombre entier positif", "The radius must be a positive whole number"));
 		}
 		return Result.ok("farm" + (!r.isEmpty() && !r.equals("0") ? " " + r : ""));
 	}
@@ -241,20 +273,20 @@ public final class CommandBuilder {
 			case PLAYER: {
 				List<String> p = words(players);
 				if (p.isEmpty()) {
-					return Result.error("Indique au moins un pseudo");
+					return Result.error(Texts.tr("Indique au moins un pseudo", "Enter at least one player name"));
 				}
 				if (!p.stream().allMatch(s -> PLAYER.matcher(s).matches())) {
-					return Result.error("Pseudo invalide (1 à 16 lettres, chiffres ou _)");
+					return Result.error(Texts.tr("Pseudo invalide (1 à 16 lettres, chiffres ou _)", "Invalid player name (1 to 16 letters, digits or _)"));
 				}
 				return Result.ok("follow player " + String.join(" ", p));
 			}
 			default: {
 				List<String> e = words(entities.toLowerCase(Locale.ROOT));
 				if (e.isEmpty()) {
-					return Result.error("Indique au moins un type d'entité (ex. cow)");
+					return Result.error(Texts.tr("Indique au moins un type d'entité (ex. cow)", "Enter at least one entity type (e.g. cow)"));
 				}
 				if (!e.stream().allMatch(s -> NAME.matcher(s).matches())) {
-					return Result.error("Type d'entité invalide (lettres minuscules, chiffres, _ )");
+					return Result.error(Texts.tr("Type d'entité invalide (lettres minuscules, chiffres, _ )", "Invalid entity type (lowercase letters, digits, _ )"));
 				}
 				return Result.ok("follow entity " + String.join(" ", e));
 			}
@@ -267,10 +299,10 @@ public final class CommandBuilder {
 			return Result.ok("explore");
 		}
 		if (xs.isEmpty() || zs.isEmpty()) {
-			return Result.error("Indique X et Z, ou aucun des deux");
+			return Result.error(Texts.tr("Indique X et Z, ou aucun des deux", "Enter both X and Z, or neither"));
 		}
 		if (!isCoord(xs) || !isCoord(zs)) {
-			return Result.error("X et Z doivent être des nombres entiers ou ~");
+			return Result.error(Texts.tr("X et Z doivent être des nombres entiers ou ~", "X and Z must be whole numbers or ~"));
 		}
 		return Result.ok("explore " + xs + " " + zs);
 	}
@@ -283,14 +315,14 @@ public final class CommandBuilder {
 			return Result.ok("tunnel");
 		}
 		if (filled != 3) {
-			return Result.error("Indique hauteur, largeur et longueur, ou aucune des trois");
+			return Result.error(Texts.tr("Indique hauteur, largeur et longueur, ou aucune des trois", "Enter height, width and length, or none of them"));
 		}
 		if (!sizes.stream().allMatch(s -> POSITIVE_INT.matcher(s).matches())) {
-			return Result.error("Les tailles doivent être des nombres entiers positifs");
+			return Result.error(Texts.tr("Les tailles doivent être des nombres entiers positifs", "Sizes must be positive whole numbers"));
 		}
 		int h = Integer.parseInt(sizes.get(0)), w = Integer.parseInt(sizes.get(1)), d = Integer.parseInt(sizes.get(2));
 		if (h < 2 || h > 64 || w < 1 || w > 32 || d < 1 || d > 1000) {
-			return Result.error("Hauteur 2 à 64, largeur 1 à 32, longueur 1 à 1000");
+			return Result.error(Texts.tr("Hauteur 2 à 64, largeur 1 à 32, longueur 1 à 1000", "Height 2 to 64, width 1 to 32, length 1 to 1000"));
 		}
 		return Result.ok("tunnel " + h + " " + w + " " + d);
 	}
@@ -298,10 +330,10 @@ public final class CommandBuilder {
 	public static Result build(String file, String x, String y, String z) {
 		String f = file.strip();
 		if (f.isEmpty()) {
-			return Result.error("Indique le nom du fichier");
+			return Result.error(Texts.tr("Indique le nom du fichier", "Enter the file name"));
 		}
 		if (f.chars().anyMatch(Character::isWhitespace) || f.length() > 100) {
-			return Result.error("Nom de fichier sans espace (100 caractères max)");
+			return Result.error(Texts.tr("Nom de fichier sans espace (100 caractères max)", "File name without spaces (100 characters max)"));
 		}
 		List<String> c = List.of(x.strip(), y.strip(), z.strip());
 		long filled = c.stream().filter(s -> !s.isEmpty()).count();
@@ -309,10 +341,10 @@ public final class CommandBuilder {
 			return Result.ok("build " + f);
 		}
 		if (filled != 3) {
-			return Result.error("Indique X, Y et Z, ou aucun des trois");
+			return Result.error(Texts.tr("Indique X, Y et Z, ou aucun des trois", "Enter X, Y and Z, or none of them"));
 		}
 		if (!c.stream().allMatch(CommandBuilder::isCoord)) {
-			return Result.error("X, Y et Z doivent être des nombres entiers ou ~");
+			return Result.error(Texts.tr("X, Y et Z doivent être des nombres entiers ou ~", "X, Y and Z must be whole numbers or ~"));
 		}
 		return Result.ok("build " + f + " " + String.join(" ", c));
 	}

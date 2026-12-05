@@ -53,13 +53,20 @@ public class ControlScreen extends Screen {
 
 	/** Onglets, dans le même ordre que la page web. */
 	private enum Tab {
-		GOTO("Aller à"), MINE("Miner"), WOOD("Bûcheron"), FARM("Farm"), FOLLOW("Suivre"),
-		EXPLORE("Explorer"), BUILD("Construire"), FAVORITES("Favoris"), COMMAND("Commande"), SETTINGS("Réglages");
+		GOTO("Aller à", "Go to"), MINE("Miner", "Mine"), WOOD("Bûcheron", "Lumberjack"), FARM("Farm", "Farm"),
+		FOLLOW("Suivre", "Follow"), EXPLORE("Explorer", "Explore"), BUILD("Construire", "Build"),
+		FAVORITES("Favoris", "Waypoints"), COMMAND("Commande", "Command"), SETTINGS("Réglages", "Settings");
 
-		final String label;
+		final String fr;
+		final String en;
 
-		Tab(String label) {
-			this.label = label;
+		Tab(String fr, String en) {
+			this.fr = fr;
+			this.en = en;
+		}
+
+		String label() {
+			return Texts.tr(fr, en);
 		}
 	}
 
@@ -141,17 +148,17 @@ public class ControlScreen extends Screen {
 		}
 
 		int bottom = height - BUTTON_HEIGHT - 4;
-		addRenderableWidget(Button.builder(Component.literal("Fermer"), b -> onClose())
+		addRenderableWidget(Button.builder(Component.literal(Texts.tr("Fermer", "Close")), b -> onClose())
 				.bounds(left, bottom, 70, BUTTON_HEIGHT).build());
-		addRenderableWidget(Button.builder(Component.literal("Téléphone"), b -> minecraft.gui.setScreen(new PhoneScreen(this)))
+		addRenderableWidget(Button.builder(Component.literal(Texts.tr("Téléphone", "Phone")), b -> minecraft.gui.setScreen(new PhoneScreen(this)))
 				.bounds(left + 74, bottom, 80, BUTTON_HEIGHT)
-				.tooltip(Tooltip.create(Component.literal("Accès téléphone : QR code et nouveau code d'accès")))
+				.tooltip(Tooltip.create(Component.literal(Texts.tr("Accès téléphone : QR code et nouveau code d'accès", "Phone access: QR code and new access code"))))
 				.build());
 		addRenderableWidget(Button.builder(
 						Component.literal("STOP").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
-						b -> run(BaritoneBridge.stop(), "Baritone arrêté"))
+						b -> run(BaritoneBridge.stop(), Texts.tr("Baritone arrêté", "Baritone stopped")))
 				.bounds(left + contentWidth - 90, bottom, 90, BUTTON_HEIGHT)
-				.tooltip(Tooltip.create(Component.literal("Arrêter tout ce que fait Baritone")))
+				.tooltip(Tooltip.create(Component.literal(Texts.tr("Arrêter tout ce que fait Baritone", "Stop everything Baritone is doing"))))
 				.build());
 		updatePositionButtons();
 	}
@@ -173,7 +180,7 @@ public class ControlScreen extends Screen {
 		int[] natural = new int[count];
 		int totalNatural = 0;
 		for (int i = 0; i < count; i++) {
-			natural[i] = font.width(tabs[from + i].label) + 12;
+			natural[i] = font.width(tabs[from + i].label()) + 12;
 			totalNatural += natural[i];
 		}
 		int available = contentWidth - gap * (count - 1);
@@ -182,7 +189,7 @@ public class ControlScreen extends Screen {
 			Tab tab = tabs[from + i];
 			// Dernier onglet : prend le reste, pour finir pile au bord du panneau
 			int w = i == count - 1 ? left + contentWidth - x : natural[i] * available / totalNatural;
-			Button button = Button.builder(Component.literal(tab.label), b -> {
+			Button button = Button.builder(Component.literal(tab.label()), b -> {
 						STATE.tab = tab;
 						rebuildWidgets();
 					})
@@ -199,7 +206,7 @@ public class ControlScreen extends Screen {
 		int w = (contentWidth - (modes.length - 1) * 4) / modes.length;
 		for (int i = 0; i < modes.length; i++) {
 			GotoMode mode = modes[i];
-			Button button = Button.builder(Component.literal(mode.label), b -> {
+			Button button = Button.builder(Component.literal(mode.label()), b -> {
 				STATE.gotoMode = mode;
 				rebuildWidgets();
 			}).bounds(left + i * (w + 4), y, w, 18).build();
@@ -208,22 +215,22 @@ public class ControlScreen extends Screen {
 		}
 		y += 24;
 		if (STATE.gotoMode == GotoMode.SURFACE) {
-			labels.add(new Label(left, y, "Remonte à la surface (ou au plus haut espace libre) : pour sortir d'une grotte."));
-			actionButton("Remonter", left, y + 14, () -> CommandBuilder.goTo(GotoMode.SURFACE, "", "", "", ""));
+			labels.add(new Label(left, y, Texts.tr("Remonte à la surface (ou au plus haut espace libre) : pour sortir d'une grotte.", "Goes up to the surface (or the highest open space): to get out of a cave.")));
+			actionButton(Texts.tr("Remonter", "Go up"), left, y + 14, () -> CommandBuilder.goTo(GotoMode.SURFACE, "", "", "", ""));
 			return;
 		}
 		if (STATE.gotoMode == GotoMode.ELYTRA) {
 			field("goto.x", "X", left, y, 70, 10, null);
 			field("goto.z", "Z", left + 76, y, 70, 10, null);
-			actionButton("Voler", left + 152, y + 9, () -> CommandBuilder.goTo(GotoMode.ELYTRA,
+			actionButton(Texts.tr("Voler", "Fly"), left + 152, y + 9, () -> CommandBuilder.goTo(GotoMode.ELYTRA,
 					STATE.get("goto.x"), "", STATE.get("goto.z"), ""));
-			labels.add(new Label(left, y + 32, "Vol longue distance (surtout le Nether) : élytres + fusées."));
-			labels.add(new Label(left, y + 43, "1re fois : lis l'avertissement de Baritone dans le chat, puis"));
-			labels.add(new Label(left, y + 54, "accepte-le avec #set elytraTermsAccepted true (onglet Commande)."));
+			labels.add(new Label(left, y + 32, Texts.tr("Vol longue distance (surtout le Nether) : élytres + fusées.", "Long-distance flight (mostly the Nether): elytra + fireworks.")));
+			labels.add(new Label(left, y + 43, Texts.tr("1re fois : lis l'avertissement de Baritone dans le chat, puis", "First time: read Baritone's warning in the chat, then")));
+			labels.add(new Label(left, y + 54, Texts.tr("accepte-le avec #set elytraTermsAccepted true (onglet Commande).", "accept it with #set elytraTermsAccepted true (Command tab).")));
 			return;
 		}
 		if (STATE.gotoMode == GotoMode.BLOCK) {
-			field("goto.block", "Bloc (le plus proche)", left, y, 200, 100, "crafting_table");
+			field("goto.block", Texts.tr("Bloc (le plus proche)", "Block (nearest)"), left, y, 200, 100, "crafting_table");
 		} else {
 			int x = left;
 			for (String axis : new String[]{"x", "y", "z"}) {
@@ -245,7 +252,7 @@ public class ControlScreen extends Screen {
 			STATE.fields.put("goto.y", blockCoord(s.y()));
 			STATE.fields.put("goto.z", blockCoord(s.z()));
 		});
-		actionButton("Y aller", left + 96, y, () -> CommandBuilder.goTo(STATE.gotoMode,
+		actionButton(Texts.tr("Y aller", "Go"), left + 96, y, () -> CommandBuilder.goTo(STATE.gotoMode,
 				STATE.get("goto.x"), STATE.get("goto.y"), STATE.get("goto.z"), STATE.get("goto.block")));
 	}
 
@@ -257,7 +264,7 @@ public class ControlScreen extends Screen {
 			Ore ore = ores[i];
 			int x = left + (i % columns) * colWidth;
 			int y = CONTENT_Y + (i / columns) * 20;
-			addRenderableWidget(Checkbox.builder(Component.literal(ore.label), font)
+			addRenderableWidget(Checkbox.builder(Component.literal(ore.label()), font)
 					.pos(x, y)
 					.maxWidth(colWidth - 4)
 					.selected(STATE.ores.contains(ore))
@@ -272,8 +279,8 @@ public class ControlScreen extends Screen {
 					.build());
 		}
 		int y = CONTENT_Y + 64;
-		field("mine.quantity", "Quantité (vide = sans limite)", left, y, 70, 6, "64");
-		actionButton("Miner", left + 80, y + 9, () -> CommandBuilder.mine(STATE.ores, STATE.get("mine.quantity")));
+		field("mine.quantity", Texts.tr("Quantité (vide = sans limite)", "Amount (empty = no limit)"), left, y, 70, 6, "64");
+		actionButton(Texts.tr("Miner", "Mine"), left + 80, y + 9, () -> CommandBuilder.mine(STATE.ores, STATE.get("mine.quantity")));
 	}
 
 	private void initWood() {
@@ -284,7 +291,7 @@ public class ControlScreen extends Screen {
 			Wood wood = woods[i];
 			int x = left + (i % columns) * colWidth;
 			int y = CONTENT_Y + (i / columns) * 20;
-			addRenderableWidget(Checkbox.builder(Component.literal(wood.label), font)
+			addRenderableWidget(Checkbox.builder(Component.literal(wood.label()), font)
 					.pos(x, y)
 					.maxWidth(colWidth - 4)
 					.selected(STATE.woods.contains(wood))
@@ -299,13 +306,13 @@ public class ControlScreen extends Screen {
 					.build());
 		}
 		int y = CONTENT_Y + 64;
-		field("wood.quantity", "Quantité (vide = sans limite)", left, y, 70, 6, "64");
-		actionButton("Couper", left + 80, y + 9, () -> CommandBuilder.chop(STATE.woods, STATE.get("wood.quantity")));
+		field("wood.quantity", Texts.tr("Quantité (vide = sans limite)", "Amount (empty = no limit)"), left, y, 70, 6, "64");
+		actionButton(Texts.tr("Couper", "Chop"), left + 80, y + 9, () -> CommandBuilder.chop(STATE.woods, STATE.get("wood.quantity")));
 	}
 
 	private void initFarm() {
-		field("farm.radius", "Rayon en blocs (vide = partout)", left, CONTENT_Y, 70, 6, "30");
-		actionButton("Farmer", left + 80, CONTENT_Y + 9, () -> CommandBuilder.farm(STATE.get("farm.radius")));
+		field("farm.radius", Texts.tr("Rayon en blocs (vide = partout)", "Radius in blocks (empty = everywhere)"), left, CONTENT_Y, 70, 6, "30");
+		actionButton(Texts.tr("Farmer", "Farm"), left + 80, CONTENT_Y + 9, () -> CommandBuilder.farm(STATE.get("farm.radius")));
 	}
 
 	private void initFollow() {
@@ -314,7 +321,7 @@ public class ControlScreen extends Screen {
 		int w = (contentWidth - 3 * 4) / 4;
 		for (int i = 0; i < modes.length; i++) {
 			FollowMode mode = modes[i];
-			Button button = Button.builder(Component.literal(mode.label), b -> {
+			Button button = Button.builder(Component.literal(mode.label()), b -> {
 				STATE.followMode = mode;
 				rebuildWidgets();
 			}).bounds(left + i * (w + 4), y, w, 18).build();
@@ -323,12 +330,12 @@ public class ControlScreen extends Screen {
 		}
 		y += 24;
 		if (STATE.followMode == FollowMode.PLAYER) {
-			field("follow.players", "Pseudo(s), séparés par des espaces", left, y, 220, 100, "Steve Alex");
+			field("follow.players", Texts.tr("Pseudo(s), séparés par des espaces", "Player name(s), separated by spaces"), left, y, 220, 100, "Steve Alex");
 		} else if (STATE.followMode == FollowMode.ENTITY) {
-			field("follow.entities", "Type(s) d'entité, séparés par des espaces", left, y, 220, 100, "cow");
+			field("follow.entities", Texts.tr("Type(s) d'entité, séparés par des espaces", "Entity type(s), separated by spaces"), left, y, 220, 100, "cow");
 		}
 		int buttonY = (STATE.followMode == FollowMode.PLAYER || STATE.followMode == FollowMode.ENTITY) ? y + 32 : y;
-		actionButton("Suivre", left, buttonY, () -> CommandBuilder.follow(STATE.followMode,
+		actionButton(Texts.tr("Suivre", "Follow"), left, buttonY, () -> CommandBuilder.follow(STATE.followMode,
 				STATE.get("follow.players"), STATE.get("follow.entities")));
 	}
 
@@ -337,7 +344,7 @@ public class ControlScreen extends Screen {
 		ExploreMode[] modes = ExploreMode.values();
 		for (int i = 0; i < modes.length; i++) {
 			ExploreMode mode = modes[i];
-			Button button = Button.builder(Component.literal(mode.label), b -> {
+			Button button = Button.builder(Component.literal(mode.label()), b -> {
 				STATE.exploreMode = mode;
 				rebuildWidgets();
 			}).bounds(left + i * 84, y, 80, 18).build();
@@ -346,17 +353,17 @@ public class ControlScreen extends Screen {
 		}
 		y += 24;
 		if (STATE.exploreMode == ExploreMode.TUNNEL) {
-			labels.add(new Label(left, y, "Creuse tout droit, dans la direction où regarde ton personnage."));
+			labels.add(new Label(left, y, Texts.tr("Creuse tout droit, dans la direction où regarde ton personnage.", "Digs straight ahead, in the direction your character is facing.")));
 			y += 12;
-			field("tunnel.h", "Hauteur", left, y, 56, 3, "2");
-			field("tunnel.w", "Largeur", left + 62, y, 56, 3, "1");
-			field("tunnel.d", "Longueur", left + 124, y, 56, 4, "50");
-			actionButton("Creuser", left + 190, y + 9, () -> CommandBuilder.tunnel(
+			field("tunnel.h", Texts.tr("Hauteur", "Height"), left, y, 56, 3, "2");
+			field("tunnel.w", Texts.tr("Largeur", "Width"), left + 62, y, 56, 3, "1");
+			field("tunnel.d", Texts.tr("Longueur", "Length"), left + 124, y, 56, 4, "50");
+			actionButton(Texts.tr("Creuser", "Dig"), left + 190, y + 9, () -> CommandBuilder.tunnel(
 					STATE.get("tunnel.h"), STATE.get("tunnel.w"), STATE.get("tunnel.d")));
-			labels.add(new Label(left, y + 32, "Tailles vides = tunnel de 1×2 sans fin."));
+			labels.add(new Label(left, y + 32, Texts.tr("Tailles vides = tunnel de 1×2 sans fin.", "Empty sizes = endless 1×2 tunnel.")));
 			return;
 		}
-		labels.add(new Label(left, y, "Point de départ facultatif :"));
+		labels.add(new Label(left, y, Texts.tr("Point de départ facultatif :", "Optional starting point:")));
 		y += 12;
 		field("explore.x", "X", left, y, 70, 10, null);
 		field("explore.z", "Z", left + 76, y, 70, 10, null);
@@ -366,12 +373,12 @@ public class ControlScreen extends Screen {
 			STATE.fields.put("explore.x", blockCoord(s.x()));
 			STATE.fields.put("explore.z", blockCoord(s.z()));
 		});
-		actionButton("Explorer", left + 96, y, () -> CommandBuilder.explore(STATE.get("explore.x"), STATE.get("explore.z")));
+		actionButton(Texts.tr("Explorer", "Explore"), left + 96, y, () -> CommandBuilder.explore(STATE.get("explore.x"), STATE.get("explore.z")));
 	}
 
 	private void initBuild() {
 		int y = CONTENT_Y;
-		field("build.file", "Fichier (.minecraft/schematics)", left, y, 160, 100, "maison");
+		field("build.file", Texts.tr("Fichier (.minecraft/schematics)", "File (.minecraft/schematics)"), left, y, 160, 100, "maison");
 		int x = left + 170;
 		for (String axis : new String[]{"x", "y", "z"}) {
 			field("build." + axis, axis.toUpperCase(Locale.ROOT), x, y, 56, 10, null);
@@ -384,18 +391,18 @@ public class ControlScreen extends Screen {
 			STATE.fields.put("build.y", blockCoord(s.y()));
 			STATE.fields.put("build.z", blockCoord(s.z()));
 		});
-		actionButton("Construire", left + 96, y, () -> CommandBuilder.build(STATE.get("build.file"),
+		actionButton(Texts.tr("Construire", "Build"), left + 96, y, () -> CommandBuilder.build(STATE.get("build.file"),
 				STATE.get("build.x"), STATE.get("build.y"), STATE.get("build.z")));
 	}
 
 	/** Favoris : retours rapides, enregistrement, liste paginée avec « Aller » et « ✕ ». */
 	private void initFavorites() {
 		int y = CONTENT_Y;
-		addRenderableWidget(Button.builder(Component.literal("Rentrer à la maison"),
-				b -> runWaypoint(new Waypoints.Request(Waypoints.Action.RENTRER, null, null), "En route vers la maison"))
+		addRenderableWidget(Button.builder(Component.literal(Texts.tr("Rentrer à la maison", "Go home")),
+				b -> runWaypoint(new Waypoints.Request(Waypoints.Action.RENTRER, null, null), Texts.tr("En route vers la maison", "Heading home")))
 				.bounds(left, y, 120, BUTTON_HEIGHT).build());
-		addRenderableWidget(Button.builder(Component.literal("Retour à ma mort"),
-				b -> runWaypoint(new Waypoints.Request(Waypoints.Action.RETOUR_MORT, null, null), "En route vers ta dernière mort"))
+		addRenderableWidget(Button.builder(Component.literal(Texts.tr("Retour à ma mort", "Back to my death")),
+				b -> runWaypoint(new Waypoints.Request(Waypoints.Action.RETOUR_MORT, null, null), Texts.tr("En route vers ta dernière mort", "Heading to your last death")))
 				.bounds(left + 124, y, 110, BUTTON_HEIGHT).build());
 
 		List<Waypoints.Info> waypoints;
@@ -424,23 +431,23 @@ public class ControlScreen extends Screen {
 		}
 
 		y += 24;
-		EditBox name = new EditBox(font, left, y + 2, 150, BOX_HEIGHT, Component.literal("Nom du favori"));
+		EditBox name = new EditBox(font, left, y + 2, 150, BOX_HEIGHT, Component.literal(Texts.tr("Nom du favori", "Waypoint name")));
 		name.setMaxLength(Waypoints.MAX_NAME_LENGTH);
 		name.setValue(STATE.get("fav.name"));
-		name.setHint(Component.literal("Nom du favori").withStyle(ChatFormatting.DARK_GRAY));
+		name.setHint(Component.literal(Texts.tr("Nom du favori", "Waypoint name")).withStyle(ChatFormatting.DARK_GRAY));
 		name.setResponder(value -> STATE.fields.put("fav.name", value));
 		addRenderableWidget(name);
-		Button save = Button.builder(Component.literal("Enregistrer ici"), b -> {
+		Button save = Button.builder(Component.literal(Texts.tr("Enregistrer ici", "Save here")), b -> {
 			String clean = Waypoints.cleanName(STATE.get("fav.name"));
 			if (clean == null) {
-				showMessage("Nom invalide : 1 à " + Waypoints.MAX_NAME_LENGTH + " lettres, chiffres, espaces, _ ' -", RED);
+				showMessage(Texts.tr("Nom invalide : 1 à ", "Invalid name: 1 to ") + Waypoints.MAX_NAME_LENGTH + Texts.tr(" lettres, chiffres, espaces, _ ' -", " letters, digits, spaces, _ ' -"), RED);
 				return;
 			}
 			STATE.fields.put("fav.name", "");
-			runWaypoint(new Waypoints.Request(Waypoints.Action.ENREGISTRER, clean, null), "Favori « " + clean + " » enregistré");
+			runWaypoint(new Waypoints.Request(Waypoints.Action.ENREGISTRER, clean, null), Texts.tr("Favori « ", "Waypoint \"") + clean + Texts.tr(" » enregistré", "\" saved"));
 		}).bounds(left + 154, y, 90, BUTTON_HEIGHT).build();
-		Button home = Button.builder(Component.literal("Maison ici"),
-				b -> runWaypoint(new Waypoints.Request(Waypoints.Action.MAISON_ICI, null, null), "Maison enregistrée ici"))
+		Button home = Button.builder(Component.literal(Texts.tr("Maison ici", "Home here")),
+				b -> runWaypoint(new Waypoints.Request(Waypoints.Action.MAISON_ICI, null, null), Texts.tr("Maison enregistrée ici", "Home saved here")))
 				.bounds(left + 248, y, 70, BUTTON_HEIGHT).build();
 		positionButtons.add(save);
 		positionButtons.add(home);
@@ -449,24 +456,24 @@ public class ControlScreen extends Screen {
 
 		y += 26;
 		if (waypoints.isEmpty()) {
-			labels.add(new Label(left, y + 4, "Aucun favori pour l'instant."));
+			labels.add(new Label(left, y + 4, Texts.tr("Aucun favori pour l'instant.", "No waypoints yet.")));
 			return;
 		}
 		StatusReader.Snapshot s = StatusReader.snapshot();
 		int first = STATE.waypointPage * WAYPOINTS_PER_PAGE;
 		for (int i = first; i < Math.min(waypoints.size(), first + WAYPOINTS_PER_PAGE); i++) {
 			Waypoints.Info w = waypoints.get(i);
-			String text = (w.type() == Waypoints.Type.FAVORI ? w.displayName() : w.type().label)
+			String text = (w.type() == Waypoints.Type.FAVORI ? w.displayName() : w.type().label())
 					+ "  X " + w.x() + " Y " + w.y() + " Z " + w.z()
-					+ "  (" + Math.round(Waypoints.distance(w, s.x(), s.y(), s.z())) + " blocs)";
+					+ "  (" + Math.round(Waypoints.distance(w, s.x(), s.y(), s.z())) + Texts.tr(" blocs)", " blocks)");
 			labels.add(new Label(left, y + 5, font.plainSubstrByWidth(text, contentWidth - 84)));
-			addRenderableWidget(Button.builder(Component.literal("Aller"),
-					b -> runWaypoint(new Waypoints.Request(Waypoints.Action.ALLER, null, w.id()), "En route vers « " + w.displayName() + " »"))
+			addRenderableWidget(Button.builder(Component.literal(Texts.tr("Aller", "Go")),
+					b -> runWaypoint(new Waypoints.Request(Waypoints.Action.ALLER, null, w.id()), Texts.tr("En route vers « ", "Heading to \"") + w.displayName() + Texts.tr(" »", "\"")))
 					.bounds(left + contentWidth - 78, y, 54, BUTTON_HEIGHT).build());
 			addRenderableWidget(Button.builder(Component.literal("✕"),
-					b -> runWaypoint(new Waypoints.Request(Waypoints.Action.SUPPRIMER, null, w.id()), "Favori supprimé"))
+					b -> runWaypoint(new Waypoints.Request(Waypoints.Action.SUPPRIMER, null, w.id()), Texts.tr("Favori supprimé", "Waypoint deleted")))
 					.bounds(left + contentWidth - 20, y, 20, BUTTON_HEIGHT)
-					.tooltip(Tooltip.create(Component.literal("Supprimer « " + w.displayName() + " »")))
+					.tooltip(Tooltip.create(Component.literal(Texts.tr("Supprimer « ", "Delete \"") + w.displayName() + Texts.tr(" »", "\""))))
 					.build());
 			y += 22;
 		}
@@ -475,18 +482,18 @@ public class ControlScreen extends Screen {
 	/** Commande libre + les 3 dernières commandes (cliquer = la remettre dans le champ, ↻ = la relancer). */
 	private void initCommand() {
 		int y = CONTENT_Y;
-		labels.add(new Label(left, y, "N'importe quelle commande Baritone (avec ou sans #) :"));
+		labels.add(new Label(left, y, Texts.tr("N'importe quelle commande Baritone (avec ou sans #) :", "Any Baritone command (with or without #):")));
 		EditBox box = new EditBox(font, left, y + 12, contentWidth - 96, BOX_HEIGHT, Component.literal("Commande"));
 		box.setMaxLength(CommandValidator.MAX_LENGTH);
 		box.setValue(STATE.get("cmd.text"));
 		box.setHint(Component.literal("#mine 32 iron_ore").withStyle(ChatFormatting.DARK_GRAY));
 		box.setResponder(value -> STATE.fields.put("cmd.text", value));
 		addRenderableWidget(box);
-		actionButton("Envoyer", left + contentWidth - 90, y + 10, () -> CommandBuilder.free(STATE.get("cmd.text")));
+		actionButton(Texts.tr("Envoyer", "Send"), left + contentWidth - 90, y + 10, () -> CommandBuilder.free(STATE.get("cmd.text")));
 
 		y += 34;
 		List<String> history = CommandHistory.instance().list();
-		labels.add(new Label(left, y, history.isEmpty() ? "Aucune commande envoyée avec Baritone Web pour l'instant." : "Dernières commandes :"));
+		labels.add(new Label(left, y, history.isEmpty() ? Texts.tr("Aucune commande envoyée avec Baritone Web pour l'instant.", "No command sent with Baritone Web yet.") : Texts.tr("Dernières commandes :", "Recent commands:")));
 		y += 11;
 		for (int i = 0; i < Math.min(3, history.size()); i++) {
 			String command = history.get(i);
@@ -495,12 +502,12 @@ public class ControlScreen extends Screen {
 						rebuildWidgets();
 					})
 					.bounds(left, y, contentWidth - 24, BUTTON_HEIGHT)
-					.tooltip(Tooltip.create(Component.literal("Remettre « #" + command + " » dans le champ")))
+					.tooltip(Tooltip.create(Component.literal(Texts.tr("Remettre « #", "Put \"#") + command + Texts.tr(" » dans le champ", "\" back in the field"))))
 					.build());
 			addRenderableWidget(Button.builder(Component.literal("↻"),
-							b -> run(BaritoneBridge.executeCommand(command), "Envoyé : #" + command))
+							b -> run(BaritoneBridge.executeCommand(command), Texts.tr("Envoyé : #", "Sent: #") + command))
 					.bounds(left + contentWidth - 20, y, 20, BUTTON_HEIGHT)
-					.tooltip(Tooltip.create(Component.literal("Relancer « #" + command + " »")))
+					.tooltip(Tooltip.create(Component.literal(Texts.tr("Relancer « #", "Run again \"#") + command + Texts.tr(" »", "\""))))
 					.build());
 			y += 22;
 		}
@@ -516,7 +523,7 @@ public class ControlScreen extends Screen {
 			values = BaritoneBridge.readSettingsNow();
 		} catch (Throwable t) {
 			BaritoneWebMod.LOGGER.error("Baritone Web : lecture des réglages impossible", t);
-			labels.add(new Label(left, CONTENT_Y, "Réglages indisponibles (Baritone absent ?)"));
+			labels.add(new Label(left, CONTENT_Y, Texts.tr("Réglages indisponibles (Baritone absent ?)", "Settings unavailable (Baritone missing?)")));
 			return;
 		}
 		int columns = 3;
@@ -542,24 +549,24 @@ public class ControlScreen extends Screen {
 			addRenderableWidget(previous);
 			addRenderableWidget(next);
 			// Groupes de la page affichée (ex. « Déplacements, Minage et outils »)
-			String groups = String.join(", ", entries.stream().map(ToggleSettings.Entry::group).distinct().toList());
+			String groups = String.join(", ", entries.stream().map(ToggleSettings.Entry::displayGroup).distinct().toList());
 			labels.add(new Label(left, pagerY + 6, (STATE.settingsPage + 1) + "/" + pages + " : " + groups));
 		}
 		for (int i = 0; i < entries.size(); i++) {
 			ToggleSettings.Entry entry = entries.get(i);
 			boolean value = Boolean.TRUE.equals(values.get(entry.key()));
-			Component text = Component.literal(entry.shortLabel() + " : ")
-					.append(Component.literal(value ? "Oui" : "Non")
+			Component text = Component.literal(entry.displayShortLabel() + " : ")
+					.append(Component.literal(value ? Texts.tr("Oui", "Yes") : Texts.tr("Non", "No"))
 							.withStyle(value ? ChatFormatting.GREEN : ChatFormatting.RED));
 			int x = left + (i % columns) * (w + 6);
 			int y = CONTENT_Y + (i / columns) * 24;
 			addRenderableWidget(Button.builder(text, b -> {
 						b.active = false;
 						run(BaritoneBridge.updateSettings(Map.of(entry.key(), !value)),
-								entry.shortLabel() + " : " + (!value ? "Oui" : "Non"));
+								entry.displayShortLabel() + " : " + (!value ? Texts.tr("Oui", "Yes") : Texts.tr("Non", "No")));
 					})
 					.bounds(x, y, w, BUTTON_HEIGHT)
-					.tooltip(Tooltip.create(Component.literal(entry.label())))
+					.tooltip(Tooltip.create(Component.literal(entry.displayLabel())))
 					.build());
 		}
 	}
@@ -580,7 +587,7 @@ public class ControlScreen extends Screen {
 	}
 
 	private void positionButton(int x, int y, Runnable fill) {
-		Button button = Button.builder(Component.literal("Ma position"), b -> {
+		Button button = Button.builder(Component.literal(Texts.tr("Ma position", "My position")), b -> {
 			fill.run();
 			rebuildWidgets();
 		}).bounds(x, y, 90, BUTTON_HEIGHT).build();
@@ -595,7 +602,7 @@ public class ControlScreen extends Screen {
 				showMessage(result.error(), RED);
 				return;
 			}
-			run(executeAll(result.commands()), "Envoyé : #" + result.command());
+			run(executeAll(result.commands()), Texts.tr("Envoyé : #", "Sent: #") + result.command());
 		}).bounds(x, y, 90, BUTTON_HEIGHT).build());
 	}
 
@@ -683,23 +690,23 @@ public class ControlScreen extends Screen {
 		int y1 = 18;
 		int y2 = 29;
 		if (!s.connected()) {
-			segments(graphics, y1, "● Pas en partie", YELLOW);
+			segments(graphics, y1, Texts.tr("● Pas en partie", "● Not in a world"), YELLOW);
 			return;
 		}
 		segments(graphics, y1,
-				"● Connecté   ", GREEN,
+				Texts.tr("● Connecté   ", "● Connected   "), GREEN,
 				"X " + blockCoord(s.x()) + " Y " + blockCoord(s.y()) + " Z " + blockCoord(s.z()) + "   ", WHITE,
-				"Vie ", GRAY, format(s.health()) + "/20   ", RED,
-				"Faim ", GRAY, s.food() + "/20", GOLD);
+				Texts.tr("Vie ", "Health "), GRAY, format(s.health()) + "/20   ", RED,
+				Texts.tr("Faim ", "Food "), GRAY, s.food() + "/20", GOLD);
 		BaritoneState b = s.baritone();
-		String baritone = b.active() ? "Actif" + (b.process() != null ? " — " + b.process() : "") : "Au repos";
+		String baritone = b.active() ? Texts.tr("Actif", "Active") + (b.process() != null ? " — " + b.process() : "") : Texts.tr("Au repos", "Idle");
 		segments(graphics, y2,
 				"Baritone ", GRAY, baritone + "   ", b.active() ? GREEN : GRAY,
-				"Objectif ", GRAY, b.goal() != null ? b.goal() : "—", AQUA);
+				Texts.tr("Objectif ", "Goal "), GRAY, b.goal() != null ? b.goal() : "—", AQUA);
 
 		// Ligne 3 : barre de progression + temps restant, puis inventaire
 		int y3 = 40;
-		String label = "Progression ";
+		String label = Texts.tr("Progression ", "Progress ");
 		graphics.text(font, label, left, y3, GRAY, true);
 		int barX = left + font.width(label);
 		int barWidth = 60;
@@ -713,9 +720,9 @@ public class ControlScreen extends Screen {
 		graphics.text(font, time, x, y3, WHITE, true);
 		x += font.width(time);
 		boolean full = s.freeSlots() == 0;
-		graphics.text(font, "Inventaire ", x, y3, GRAY, true);
-		x += font.width("Inventaire ");
-		graphics.text(font, full ? "Plein !" : s.freeSlots() + "/" + s.totalSlots() + " libres", x, y3, full ? RED : WHITE, true);
+		graphics.text(font, Texts.tr("Inventaire ", "Inventory "), x, y3, GRAY, true);
+		x += font.width(Texts.tr("Inventaire ", "Inventory "));
+		graphics.text(font, full ? Texts.tr("Plein !", "Full!") : s.freeSlots() + "/" + s.totalSlots() + Texts.tr(" libres", " free"), x, y3, full ? RED : WHITE, true);
 	}
 
 	/** Écrit des morceaux de texte colorés à la suite, coupés à la largeur du panneau. */
@@ -756,7 +763,7 @@ public class ControlScreen extends Screen {
 		}
 		int y = height - BUTTON_HEIGHT - 4 - 14;
 		if (result.isOk()) {
-			segments(graphics, y, "Commande : ", GRAY, "#" + result.command(), AQUA);
+			segments(graphics, y, Texts.tr("Commande : ", "Command: "), GRAY, "#" + result.command(), AQUA);
 		} else {
 			segments(graphics, y, result.error(), GOLD);
 		}

@@ -25,14 +25,22 @@ public final class Waypoints {
 
 	/** Type de favori, avec son nom Baritone (tag) et son libellé français. */
 	public enum Type {
-		MAISON("home", "Maison"), FAVORI("user", "Favori"), LIT("bed", "Lit"), MORT("death", "Mort");
+		MAISON("home", "Maison", "Home"), FAVORI("user", "Favori", "Waypoint"), LIT("bed", "Lit", "Bed"),
+		MORT("death", "Mort", "Death");
 
 		public final String baritoneTag;
-		public final String label;
+		public final String fr;
+		public final String en;
 
-		Type(String baritoneTag, String label) {
+		Type(String baritoneTag, String fr, String en) {
 			this.baritoneTag = baritoneTag;
-			this.label = label;
+			this.fr = fr;
+			this.en = en;
+		}
+
+		/** Libellé dans la langue du jeu. */
+		public String label() {
+			return Texts.tr(fr, en);
 		}
 
 		public static Type fromBaritoneTag(String tag) {
@@ -57,7 +65,7 @@ public final class Waypoints {
 		 * un nom égal au tag anglais est remplacé par le libellé français.
 		 */
 		public String displayName() {
-			return name == null || name.isBlank() || name.equalsIgnoreCase(type.baritoneTag) ? type.label : name;
+			return name == null || name.isBlank() || name.equalsIgnoreCase(type.baritoneTag) ? type.label() : name;
 		}
 	}
 
@@ -124,7 +132,7 @@ public final class Waypoints {
 			json.addProperty("id", w.id());
 			json.addProperty("nom", w.displayName());
 			json.addProperty("type", w.type().name().toLowerCase(Locale.ROOT));
-			json.addProperty("libelleType", w.type().label);
+			json.addProperty("libelleType", w.type().label());
 			json.addProperty("x", w.x());
 			json.addProperty("y", w.y());
 			json.addProperty("z", w.z());

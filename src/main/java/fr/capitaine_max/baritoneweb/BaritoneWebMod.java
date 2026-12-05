@@ -58,6 +58,8 @@ public class BaritoneWebMod implements ClientModInitializer {
 				"key.baritoneweb.open", InputConstants.KEY_B, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			// Langue des textes du mod = langue du jeu (français, sinon anglais)
+			Texts.setGameLanguage(client.getLanguageManager().getSelected());
 			SurvivalHelper.tick(client);
 			StatusReader.update(client);
 			while (openMenuKey.consumeClick()) {
@@ -134,26 +136,26 @@ public class BaritoneWebMod implements ClientModInitializer {
 			return;
 		}
 		if (webServer == null) {
-			player.sendSystemMessage(Component.literal("[Baritone Web] Serveur web indisponible (port "
-					+ WebServer.DEFAULT_PORT + " déjà utilisé ?)").withStyle(ChatFormatting.RED));
+			player.sendSystemMessage(Component.literal(Texts.tr("[Baritone Web] Serveur web indisponible (port ", "[Baritone Web] Web server unavailable (port ")
+					+ WebServer.DEFAULT_PORT + Texts.tr(" déjà utilisé ?)", " already in use?)")).withStyle(ChatFormatting.RED));
 			return;
 		}
 		String url = localUrl();
 		// Minecraft recopie le texte du chat dans latest.log : le code d'accès ne doit donc
 		// figurer que dans l'action du clic (jamais dans le texte visible), sinon il fuirait
 		// dans les journaux qu'on partage pour signaler un bug.
-		Component open = Component.literal("[Ouvrir la page]").withStyle(style -> style
+		Component open = Component.literal(Texts.tr("[Ouvrir la page]", "[Open the page]")).withStyle(style -> style
 				.withColor(ChatFormatting.AQUA)
 				.withUnderlined(true)
 				.withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
-				.withHoverEvent(new HoverEvent.ShowText(Component.literal("Ouvre la page de contrôle dans le navigateur"))));
-		Component copy = Component.literal("[Copier le lien]").withStyle(style -> style
+				.withHoverEvent(new HoverEvent.ShowText(Component.literal(Texts.tr("Ouvre la page de contrôle dans le navigateur", "Opens the control page in the browser")))));
+		Component copy = Component.literal(Texts.tr("[Copier le lien]", "[Copy the link]")).withStyle(style -> style
 				.withColor(ChatFormatting.GRAY)
 				.withUnderlined(true)
 				.withClickEvent(new ClickEvent.CopyToClipboard(url))
-				.withHoverEvent(new HoverEvent.ShowText(Component.literal("Copie le lien (avec le code d'accès) dans le presse-papiers"))));
+				.withHoverEvent(new HoverEvent.ShowText(Component.literal(Texts.tr("Copie le lien (avec le code d'accès) dans le presse-papiers", "Copies the link (with the access code) to the clipboard")))));
 		player.sendSystemMessage(Component.literal("[Baritone Web] ").withStyle(ChatFormatting.GOLD)
-				.append(Component.literal("Page de contrôle : ").withStyle(ChatFormatting.WHITE))
+				.append(Component.literal(Texts.tr("Page de contrôle : ", "Control page: ")).withStyle(ChatFormatting.WHITE))
 				.append(open)
 				.append(Component.literal(" "))
 				.append(copy));

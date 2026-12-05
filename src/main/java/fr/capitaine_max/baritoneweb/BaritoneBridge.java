@@ -41,11 +41,11 @@ public final class BaritoneBridge {
 	public static CompletableFuture<ActionResult> executeCommand(String rawCommand) {
 		String command = CommandValidator.normalize(rawCommand);
 		if (command == null) {
-			return CompletableFuture.completedFuture(ActionResult.error(CommandValidator.INVALID_MESSAGE));
+			return CompletableFuture.completedFuture(ActionResult.error(CommandValidator.invalidMessage()));
 		}
 		return onGameThread(true, baritone -> {
 			if (!baritone.getCommandManager().execute(command)) {
-				return ActionResult.error("Commande inconnue ou invalide : " + command);
+				return ActionResult.error(Texts.tr("Commande inconnue ou invalide : ", "Unknown or invalid command: ") + command);
 			}
 			CommandHistory.instance().add(command);
 			return ActionResult.ok();
@@ -118,13 +118,13 @@ public final class BaritoneBridge {
 				} else {
 					setModSetting(entry.key(), change.getValue());
 					if (entry.key().equals("keepToken") && change.getValue()) {
-						warning = "Code gardé : il reste valable même après avoir fermé le jeu. "
-								+ "« Nouveau code » (écran Téléphone) pour le changer.";
+						warning = Texts.tr("Code gardé : il reste valable même après avoir fermé le jeu. ", "Code kept: it stays valid even after closing the game. ")
+								+ Texts.tr("« Nouveau code » (écran Téléphone) pour le changer.", "\"New code\" (Phone screen) to change it.");
 					}
 					if (entry.key().equals("defend") && change.getValue() && !Minecraft.getInstance().hasSingleplayerServer()
 							&& Minecraft.getInstance().player != null) {
-						warning = "Attention : sur un serveur, la défense automatique peut être vue comme de la triche"
-								+ " (risque de bannissement).";
+						warning = Texts.tr("Attention : sur un serveur, la défense automatique peut être vue comme de la triche", "Warning: on a server, automatic defense may be seen as cheating")
+								+ Texts.tr(" (risque de bannissement).", " (risk of being banned).");
 					}
 				}
 			}
@@ -266,7 +266,7 @@ public final class BaritoneBridge {
 		return onGameThread(true, baritone -> {
 			IWaypointCollection collection = waypointCollection(baritone);
 			if (collection == null) {
-				return ActionResult.error("Favoris indisponibles : le monde n'est pas encore chargé");
+				return ActionResult.error(Texts.tr("Favoris indisponibles : le monde n'est pas encore chargé", "Waypoints unavailable: the world is not loaded yet"));
 			}
 			switch (request.action()) {
 				case ENREGISTRER, MAISON_ICI -> {
@@ -275,33 +275,33 @@ public final class BaritoneBridge {
 					String name = home ? "" : request.name();
 					collection.addWaypoint(new Waypoint(name, home ? IWaypoint.Tag.HOME : IWaypoint.Tag.USER,
 							new BetterBlockPos(pos.getX(), pos.getY(), pos.getZ())));
-					Journal.add(Journal.Type.INFO, (home ? "Maison enregistrée" : "Favori enregistré : " + name)
+					Journal.add(Journal.Type.INFO, (home ? Texts.tr("Maison enregistrée", "Home saved") : Texts.tr("Favori enregistré : ", "Waypoint saved: ") + name)
 							+ " (X " + pos.getX() + " Y " + pos.getY() + " Z " + pos.getZ() + ")");
 					return ActionResult.ok();
 				}
 				case ALLER -> {
 					IWaypoint waypoint = findWaypoint(collection, request.id());
-					return waypoint == null ? ActionResult.error("Favori introuvable (supprimé ?)") : goTo(baritone, waypoint);
+					return waypoint == null ? ActionResult.error(Texts.tr("Favori introuvable (supprimé ?)", "Waypoint not found (deleted?)")) : goTo(baritone, waypoint);
 				}
 				case SUPPRIMER -> {
 					IWaypoint waypoint = findWaypoint(collection, request.id());
 					if (waypoint == null) {
-						return ActionResult.error("Favori introuvable (déjà supprimé ?)");
+						return ActionResult.error(Texts.tr("Favori introuvable (déjà supprimé ?)", "Waypoint not found (already deleted?)"));
 					}
 					collection.removeWaypoint(waypoint);
-					Journal.add(Journal.Type.INFO, "Favori supprimé : " + toInfo(waypoint).displayName());
+					Journal.add(Journal.Type.INFO, Texts.tr("Favori supprimé : ", "Waypoint deleted: ") + toInfo(waypoint).displayName());
 					return ActionResult.ok();
 				}
 				case RENTRER -> {
 					IWaypoint home = collection.getMostRecentByTag(IWaypoint.Tag.HOME);
-					return home == null ? ActionResult.error("Pas encore de maison : utilise « Maison ici »") : goTo(baritone, home);
+					return home == null ? ActionResult.error(Texts.tr("Pas encore de maison : utilise « Maison ici »", "No home yet: use \"Home here\"")) : goTo(baritone, home);
 				}
 				case RETOUR_MORT -> {
 					IWaypoint death = collection.getMostRecentByTag(IWaypoint.Tag.DEATH);
-					return death == null ? ActionResult.error("Aucune mort enregistrée") : goTo(baritone, death);
+					return death == null ? ActionResult.error(Texts.tr("Aucune mort enregistrée", "No death recorded")) : goTo(baritone, death);
 				}
 				default -> {
-					return ActionResult.error("Action inconnue");
+					return ActionResult.error(Texts.tr("Action inconnue", "Unknown action"));
 				}
 			}
 		});
@@ -330,7 +330,7 @@ public final class BaritoneBridge {
 	private static ActionResult goTo(IBaritone baritone, IWaypoint waypoint) {
 		baritone.getCustomGoalProcess().setGoalAndPath(new GoalBlock(waypoint.getLocation()));
 		Waypoints.Info info = toInfo(waypoint);
-		Journal.add(Journal.Type.INFO, "En route vers « " + info.displayName() + " » (X " + info.x()
+		Journal.add(Journal.Type.INFO, Texts.tr("En route vers « ", "Heading to \"") + info.displayName() + Texts.tr(" » (X ", "\" (X ") + info.x()
 				+ " Y " + info.y() + " Z " + info.z() + ")");
 		return ActionResult.ok();
 	}
@@ -379,7 +379,7 @@ public final class BaritoneBridge {
 		@Override
 		public String displayName0() {
 			String activity = SurvivalHelper.activity();
-			return activity != null ? activity : "Survie";
+			return activity != null ? activity : Texts.tr("Survie", "Survival");
 		}
 	}
 
@@ -405,7 +405,7 @@ public final class BaritoneBridge {
 				future.complete(action.run(BaritoneAPI.getProvider().getPrimaryBaritone()));
 			} catch (Throwable t) {
 				BaritoneWebMod.LOGGER.error("Baritone Web : erreur lors d'une action Baritone", t);
-				future.complete(ActionResult.error("Erreur de Baritone : " + ActionResult.describe(t)));
+				future.complete(ActionResult.error(Texts.tr("Erreur de Baritone : ", "Baritone error: ") + ActionResult.describe(t)));
 			}
 		});
 		return future;

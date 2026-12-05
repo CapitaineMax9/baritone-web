@@ -41,21 +41,21 @@ public final class StatusEvents {
 		}
 		if (now.dead() && !before.dead()) {
 			events.add(new Event(Journal.Type.MORT,
-					"Tu es mort ! (X " + now.x() + " Y " + now.y() + " Z " + now.z() + ")"));
+					Texts.tr("Tu es mort ! (X ", "You died! (X ") + now.x() + " Y " + now.y() + " Z " + now.z() + ")"));
 			hadTask = false;
 			return events;
 		}
 		if (before.active() && !now.active() && hadTask && !now.dead()) {
 			if (now.atGoal()) {
-				events.add(new Event(Journal.Type.FIN, "Arrivé à destination"));
+				events.add(new Event(Journal.Type.FIN, Texts.tr("Arrivé à destination", "Arrived at destination")));
 			} else {
 				events.add(new Event(Journal.Type.FIN,
-						"Baritone a fini ou s'est arrêté" + (lastTaskName != null ? " (" + lastTaskName + ")" : "")));
+						Texts.tr("Baritone a fini ou s'est arrêté", "Baritone finished or stopped") + (lastTaskName != null ? " (" + lastTaskName + ")" : "")));
 			}
 			hadTask = false;
 		}
 		if (now.freeSlots() == 0 && before.freeSlots() > 0 && now.active()) {
-			events.add(new Event(Journal.Type.INVENTAIRE, "Inventaire plein !"));
+			events.add(new Event(Journal.Type.INVENTAIRE, Texts.tr("Inventaire plein !", "Inventory full!")));
 		}
 		return events;
 	}

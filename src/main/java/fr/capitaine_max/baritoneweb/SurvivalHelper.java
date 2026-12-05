@@ -73,8 +73,8 @@ public final class SurvivalHelper {
 	/** Nom affiché comme « processus » Baritone pendant la pause, ou {@code null} si rien en cours. */
 	public static String activity() {
 		return switch (state) {
-			case FIGHTING -> "Défense" + (targetName != null ? " (" + targetName + ")" : "");
-			case EATING -> "Repas";
+			case FIGHTING -> Texts.tr("Défense", "Defense") + (targetName != null ? " (" + targetName + ")" : "");
+			case EATING -> Texts.tr("Repas", "Eating");
 			default -> null;
 		};
 	}
@@ -193,7 +193,7 @@ public final class SurvivalHelper {
 		String name = target.getName().getString();
 		long now = System.currentTimeMillis();
 		if (!name.equals(lastDefenseLogged) || now - lastDefenseLogTime > DEFENSE_LOG_INTERVAL_MILLIS) {
-			Journal.add(Journal.Type.DEFENSE, "Défense : " + name);
+			Journal.add(Journal.Type.DEFENSE, Texts.tr("Défense : ", "Defense: ") + name);
 			lastDefenseLogged = name;
 			lastDefenseLogTime = now;
 		}
@@ -253,7 +253,7 @@ public final class SurvivalHelper {
 		int slot = SurvivalRules.chooseFood(candidates);
 		if (slot < 0) {
 			if (noFoodCooldown == 0) {
-				Journal.add(Journal.Type.REPAS, "Faim ! Pas de nourriture dans la barre d'objets");
+				Journal.add(Journal.Type.REPAS, Texts.tr("Faim ! Pas de nourriture dans la barre d'objets", "Hungry! No food in the hotbar"));
 				noFoodCooldown = NO_FOOD_WARNING_TICKS;
 			}
 			return;
@@ -267,7 +267,7 @@ public final class SurvivalHelper {
 		client.options.keyUse.setDown(true);
 		state = State.EATING;
 		eatTicks = 0;
-		Journal.add(Journal.Type.REPAS, "Repas : " + inventory.getItem(slot).getHoverName().getString());
+		Journal.add(Journal.Type.REPAS, Texts.tr("Repas : ", "Eating: ") + inventory.getItem(slot).getHoverName().getString());
 	}
 
 	private static void continueEating(Minecraft client, LocalPlayer player) {

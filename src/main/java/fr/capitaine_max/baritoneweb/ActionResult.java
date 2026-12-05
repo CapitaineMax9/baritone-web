@@ -22,7 +22,7 @@ public record ActionResult(boolean success, boolean connected, String message) {
 	}
 
 	public static ActionResult notConnected() {
-		return new ActionResult(false, false, "Minecraft non connecté (aucun monde chargé)");
+		return new ActionResult(false, false, Texts.tr("Minecraft non connecté (aucun monde chargé)", "Minecraft not connected (no world loaded)"));
 	}
 
 	/** Texte lisible d'une erreur Java (le message peut être absent). */
