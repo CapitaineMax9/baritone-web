@@ -1243,6 +1243,7 @@ for (const [cle, libelleFr, groupeFr, libelleEn, groupeEn] of REGLAGES) {
 	const b = document.createElement("button");
 	b.type = "button";
 	b.className = "btn reglage";
+	b.dataset.cle = cle;
 	b.disabled = true;
 	const lib = document.createElement("span");
 	const afficherLibelle = () => { lib.textContent = libelle(); };
@@ -1255,7 +1256,7 @@ for (const [cle, libelleFr, groupeFr, libelleEn, groupeEn] of REGLAGES) {
 	b.addEventListener("click", async () => {
 		const actuel = b.dataset.valeur === "true";
 		b.disabled = true;
-		await action("/api/settings", { [cle]: !actuel }, "✔ " + libelle() + " : " + (!actuel ? tr("Oui", "Yes") : tr("Non", "No")));
+		await action("/api/settings", { [cle]: !actuel }, "✔ " + libelle() + tr(" : ", ": ") + (!actuel ? tr("Oui", "Yes") : tr("Non", "No")));
 		await chargerReglages();
 	});
 	boutonsReglages[cle] = b;

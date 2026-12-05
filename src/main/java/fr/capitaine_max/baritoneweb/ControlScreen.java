@@ -550,12 +550,12 @@ public class ControlScreen extends Screen {
 			addRenderableWidget(next);
 			// Groupes de la page affichée (ex. « Déplacements, Minage et outils »)
 			String groups = String.join(", ", entries.stream().map(ToggleSettings.Entry::displayGroup).distinct().toList());
-			labels.add(new Label(left, pagerY + 6, (STATE.settingsPage + 1) + "/" + pages + " : " + groups));
+			labels.add(new Label(left, pagerY + 6, (STATE.settingsPage + 1) + "/" + pages + Texts.tr(" : ", ": ") + groups));
 		}
 		for (int i = 0; i < entries.size(); i++) {
 			ToggleSettings.Entry entry = entries.get(i);
 			boolean value = Boolean.TRUE.equals(values.get(entry.key()));
-			Component text = Component.literal(entry.displayShortLabel() + " : ")
+			Component text = Component.literal(entry.displayShortLabel() + Texts.tr(" : ", ": "))
 					.append(Component.literal(value ? Texts.tr("Oui", "Yes") : Texts.tr("Non", "No"))
 							.withStyle(value ? ChatFormatting.GREEN : ChatFormatting.RED));
 			int x = left + (i % columns) * (w + 6);
@@ -563,7 +563,7 @@ public class ControlScreen extends Screen {
 			addRenderableWidget(Button.builder(text, b -> {
 						b.active = false;
 						run(BaritoneBridge.updateSettings(Map.of(entry.key(), !value)),
-								entry.displayShortLabel() + " : " + (!value ? Texts.tr("Oui", "Yes") : Texts.tr("Non", "No")));
+								entry.displayShortLabel() + Texts.tr(" : ", ": ") + (!value ? Texts.tr("Oui", "Yes") : Texts.tr("Non", "No")));
 					})
 					.bounds(x, y, w, BUTTON_HEIGHT)
 					.tooltip(Tooltip.create(Component.literal(entry.displayLabel())))
