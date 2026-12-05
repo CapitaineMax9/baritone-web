@@ -389,8 +389,11 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 .fav .btn { min-height: 36px; padding: 6px 12px; font-size: 14px; }
 
 /* Réglages Oui/Non */
-.reglages { display: grid; gap: 8px; max-width: 640px; }
-.reglage { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 12px; }
+.groupe-reglages { margin: 10px 0 0; font-size: 14px; color: var(--or); font-weight: normal; }
+.groupe-reglages:first-child { margin-top: 0; }
+.reglages { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.reglages .groupe-reglages { grid-column: 1 / -1; }
+.reglage { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .reglage .val { flex: none; }
 .reglage .val.oui { color: var(--vert); }
 .reglage .val.non { color: var(--rouge); }
@@ -1156,18 +1159,41 @@ casesACocher($("bois"), BOIS);
 
 // ===== Réglages Oui/Non =====
 const REGLAGES = [
-	["allowBreak", "Casser des blocs"],
-	["allowPlace", "Poser des blocs"],
-	["legitMine", "Minage légitime (ne voit pas à travers les murs)"],
-	["allowSprint", "Sprinter"],
-	["allowParkour", "Parkour (sauts entre blocs)"],
-	["avoidance", "Contourner les monstres sur le trajet"],
-	["defend", "Se défendre (monstres et créatures qui l'attaquent)"],
-	["autoEat", "Manger tout seul (faim à 7 cuisses ou moins)"],
-	["keepToken", "Garder le même code d'accès (pour l'icône sur l'écran d'accueil)"],
+	["allowBreak", "Casser des blocs", "Déplacements"],
+	["allowPlace", "Poser des blocs", "Déplacements"],
+	["allowSprint", "Sprinter", "Déplacements"],
+	["allowParkour", "Parkour (sauts entre blocs)", "Déplacements"],
+	["avoidance", "Contourner les monstres sur le trajet", "Déplacements"],
+	["allowWaterBucketFall", "Seau d'eau pendant une chute", "Déplacements"],
+	["allowDiagonalAscend", "Monter en diagonale", "Déplacements"],
+	["allowDiagonalDescend", "Descendre en diagonale (un peu risqué)", "Déplacements"],
+	["sprintInWater", "Sprinter dans l'eau", "Déplacements"],
+	["legitMine", "Minage légitime (ne voit pas à travers les murs)", "Minage et outils"],
+	["allowDownward", "Creuser sous ses pieds", "Minage et outils"],
+	["mineScanDroppedItems", "Ramasser les objets minés", "Minage et outils"],
+	["autoTool", "Prendre le bon outil", "Minage et outils"],
+	["allowInventory", "Ranger des objets de l'inventaire dans la barre", "Minage et outils"],
+	["replantCrops", "Replanter les cultures", "Farm"],
+	["replantNetherWart", "Replanter les verrues du Nether", "Farm"],
+	["renderPath", "Afficher le chemin", "Affichage et divers"],
+	["renderGoal", "Afficher l'objectif", "Affichage et divers"],
+	["freeLook", "Caméra libre (tu regardes où tu veux pendant qu'il avance)", "Affichage et divers"],
+	["disconnectOnArrival", "Se déconnecter du serveur à l'arrivée", "Affichage et divers"],
+	["censorCoordinates", "Cacher les coordonnées dans le chat", "Affichage et divers"],
+	["defend", "Se défendre (monstres et créatures qui l'attaquent)", "Survie"],
+	["autoEat", "Manger tout seul (faim à 7 cuisses ou moins)", "Survie"],
+	["keepToken", "Garder le même code d'accès (pour l'icône sur l'écran d'accueil)", "Accès"],
 ];
 const boutonsReglages = {};
-for (const [cle, libelle] of REGLAGES) {
+let groupePrecedent = null;
+for (const [cle, libelle, groupe] of REGLAGES) {
+	if (groupe !== groupePrecedent) {
+		const titre = document.createElement("h3");
+		titre.className = "groupe-reglages";
+		titre.textContent = groupe;
+		$("reglages").appendChild(titre);
+		groupePrecedent = groupe;
+	}
 	const b = document.createElement("button");
 	b.type = "button";
 	b.className = "btn reglage";

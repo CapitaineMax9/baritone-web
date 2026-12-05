@@ -73,6 +73,7 @@ public class ControlScreen extends Screen {
 		final Set<Ore> ores = EnumSet.noneOf(Ore.class);
 		final Set<Wood> woods = EnumSet.noneOf(Wood.class);
 		int waypointPage = 0;
+		int settingsPage = 0;
 
 		State() {
 			for (Ore ore : Ore.values()) {
@@ -519,8 +520,31 @@ public class ControlScreen extends Screen {
 			return;
 		}
 		int columns = 3;
+		int perPage = 9; // 3 lignes de 3 : tient au-dessus des boutons du bas
 		int w = (contentWidth - 6 * (columns - 1)) / columns;
-		List<ToggleSettings.Entry> entries = ToggleSettings.ALL;
+		List<ToggleSettings.Entry> all = ToggleSettings.ALL;
+		int pages = (all.size() + perPage - 1) / perPage;
+		STATE.settingsPage = Math.max(0, Math.min(STATE.settingsPage, pages - 1));
+		int first = STATE.settingsPage * perPage;
+		List<ToggleSettings.Entry> entries = all.subList(first, Math.min(all.size(), first + perPage));
+		if (pages > 1) {
+			int pagerY = CONTENT_Y + 3 * 24;
+			Button previous = Button.builder(Component.literal("◀"), b -> {
+				STATE.settingsPage--;
+				rebuildWidgets();
+			}).bounds(left + contentWidth - 44, pagerY, 20, BUTTON_HEIGHT).build();
+			previous.active = STATE.settingsPage > 0;
+			Button next = Button.builder(Component.literal("▶"), b -> {
+				STATE.settingsPage++;
+				rebuildWidgets();
+			}).bounds(left + contentWidth - 20, pagerY, 20, BUTTON_HEIGHT).build();
+			next.active = STATE.settingsPage < pages - 1;
+			addRenderableWidget(previous);
+			addRenderableWidget(next);
+			// Groupes de la page affichée (ex. « Déplacements, Minage et outils »)
+			String groups = String.join(", ", entries.stream().map(ToggleSettings.Entry::group).distinct().toList());
+			labels.add(new Label(left, pagerY + 6, (STATE.settingsPage + 1) + "/" + pages + " : " + groups));
+		}
 		for (int i = 0; i < entries.size(); i++) {
 			ToggleSettings.Entry entry = entries.get(i);
 			boolean value = Boolean.TRUE.equals(values.get(entry.key()));

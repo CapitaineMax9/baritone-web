@@ -145,6 +145,21 @@ public final class BaritoneBridge {
 			case "allowSprint" -> settings.allowSprint;
 			case "allowParkour" -> settings.allowParkour;
 			case "avoidance" -> settings.avoidance;
+			case "allowWaterBucketFall" -> settings.allowWaterBucketFall;
+			case "allowDiagonalAscend" -> settings.allowDiagonalAscend;
+			case "allowDiagonalDescend" -> settings.allowDiagonalDescend;
+			case "sprintInWater" -> settings.sprintInWater;
+			case "allowDownward" -> settings.allowDownward;
+			case "mineScanDroppedItems" -> settings.mineScanDroppedItems;
+			case "autoTool" -> settings.autoTool;
+			case "allowInventory" -> settings.allowInventory;
+			case "replantCrops" -> settings.replantCrops;
+			case "replantNetherWart" -> settings.replantNetherWart;
+			case "renderPath" -> settings.renderPath;
+			case "renderGoal" -> settings.renderGoal;
+			case "freeLook" -> settings.freeLook;
+			case "disconnectOnArrival" -> settings.disconnectOnArrival;
+			case "censorCoordinates" -> settings.censorCoordinates;
 			default -> throw new IllegalArgumentException("Réglage inconnu : " + key);
 		};
 	}
