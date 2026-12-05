@@ -1,5 +1,6 @@
 package fr.capitaine_max.baritoneweb;
 
+import fr.capitaine_max.baritoneweb.CommandBuilder.ExploreMode;
 import fr.capitaine_max.baritoneweb.CommandBuilder.FollowMode;
 import fr.capitaine_max.baritoneweb.CommandBuilder.GotoMode;
 import fr.capitaine_max.baritoneweb.CommandBuilder.Ore;
@@ -67,6 +68,7 @@ public class ControlScreen extends Screen {
 		Tab tab = Tab.GOTO;
 		GotoMode gotoMode = GotoMode.XYZ;
 		FollowMode followMode = FollowMode.PLAYER;
+		ExploreMode exploreMode = ExploreMode.EXPLORE;
 		final Map<String, String> fields = new HashMap<>();
 		final Set<Ore> ores = EnumSet.noneOf(Ore.class);
 		final Set<Wood> woods = EnumSet.noneOf(Wood.class);
@@ -193,7 +195,7 @@ public class ControlScreen extends Screen {
 	private void initGoto() {
 		int y = CONTENT_Y;
 		GotoMode[] modes = GotoMode.values();
-		int w = (contentWidth - 3 * 4) / 4;
+		int w = (contentWidth - (modes.length - 1) * 4) / modes.length;
 		for (int i = 0; i < modes.length; i++) {
 			GotoMode mode = modes[i];
 			Button button = Button.builder(Component.literal(mode.label), b -> {
@@ -204,6 +206,21 @@ public class ControlScreen extends Screen {
 			addRenderableWidget(button);
 		}
 		y += 24;
+		if (STATE.gotoMode == GotoMode.SURFACE) {
+			labels.add(new Label(left, y, "Remonte à la surface (ou au plus haut espace libre) : pour sortir d'une grotte."));
+			actionButton("Remonter", left, y + 14, () -> CommandBuilder.goTo(GotoMode.SURFACE, "", "", "", ""));
+			return;
+		}
+		if (STATE.gotoMode == GotoMode.ELYTRA) {
+			field("goto.x", "X", left, y, 70, 10, null);
+			field("goto.z", "Z", left + 76, y, 70, 10, null);
+			actionButton("Voler", left + 152, y + 9, () -> CommandBuilder.goTo(GotoMode.ELYTRA,
+					STATE.get("goto.x"), "", STATE.get("goto.z"), ""));
+			labels.add(new Label(left, y + 32, "Nether seulement, élytres équipées et fusées dans l'inventaire."));
+			labels.add(new Label(left, y + 43, "1re fois : lis l'avertissement de Baritone dans le chat, puis"));
+			labels.add(new Label(left, y + 54, "accepte-le avec #set elytraTermsAccepted true (onglet Commande)."));
+			return;
+		}
 		if (STATE.gotoMode == GotoMode.BLOCK) {
 			field("goto.block", "Bloc (le plus proche)", left, y, 200, 100, "crafting_table");
 		} else {
@@ -316,6 +333,28 @@ public class ControlScreen extends Screen {
 
 	private void initExplore() {
 		int y = CONTENT_Y;
+		ExploreMode[] modes = ExploreMode.values();
+		for (int i = 0; i < modes.length; i++) {
+			ExploreMode mode = modes[i];
+			Button button = Button.builder(Component.literal(mode.label), b -> {
+				STATE.exploreMode = mode;
+				rebuildWidgets();
+			}).bounds(left + i * 84, y, 80, 18).build();
+			button.active = STATE.exploreMode != mode;
+			addRenderableWidget(button);
+		}
+		y += 24;
+		if (STATE.exploreMode == ExploreMode.TUNNEL) {
+			labels.add(new Label(left, y, "Creuse tout droit, dans la direction où regarde ton personnage."));
+			y += 12;
+			field("tunnel.h", "Hauteur", left, y, 56, 3, "2");
+			field("tunnel.w", "Largeur", left + 62, y, 56, 3, "1");
+			field("tunnel.d", "Longueur", left + 124, y, 56, 4, "50");
+			actionButton("Creuser", left + 190, y + 9, () -> CommandBuilder.tunnel(
+					STATE.get("tunnel.h"), STATE.get("tunnel.w"), STATE.get("tunnel.d")));
+			labels.add(new Label(left, y + 32, "Tailles vides = tunnel de 1×2 sans fin."));
+			return;
+		}
 		labels.add(new Label(left, y, "Point de départ facultatif :"));
 		y += 12;
 		field("explore.x", "X", left, y, 70, 10, null);
@@ -532,8 +571,18 @@ public class ControlScreen extends Screen {
 				showMessage(result.error(), RED);
 				return;
 			}
-			run(BaritoneBridge.executeCommand(result.command()), "Envoyé : #" + result.command());
+			run(executeAll(result.commands()), "Envoyé : #" + result.command());
 		}).bounds(x, y, 90, BUTTON_HEIGHT).build());
+	}
+
+	/** Envoie les commandes l'une après l'autre ; s'arrête à la première refusée. */
+	private static CompletableFuture<ActionResult> executeAll(List<String> commands) {
+		CompletableFuture<ActionResult> chain = CompletableFuture.completedFuture(ActionResult.ok());
+		for (String command : commands) {
+			chain = chain.thenCompose(previous -> previous.success()
+					? BaritoneBridge.executeCommand(command) : CompletableFuture.completedFuture(previous));
+		}
+		return chain;
 	}
 
 	/** Lance une action Baritone et affiche son résultat. */
@@ -670,7 +719,9 @@ public class ControlScreen extends Screen {
 			case WOOD -> CommandBuilder.chop(STATE.woods, STATE.get("wood.quantity"));
 			case FARM -> CommandBuilder.farm(STATE.get("farm.radius"));
 			case FOLLOW -> CommandBuilder.follow(STATE.followMode, STATE.get("follow.players"), STATE.get("follow.entities"));
-			case EXPLORE -> CommandBuilder.explore(STATE.get("explore.x"), STATE.get("explore.z"));
+			case EXPLORE -> STATE.exploreMode == ExploreMode.TUNNEL
+					? CommandBuilder.tunnel(STATE.get("tunnel.h"), STATE.get("tunnel.w"), STATE.get("tunnel.d"))
+					: CommandBuilder.explore(STATE.get("explore.x"), STATE.get("explore.z"));
 			case BUILD -> CommandBuilder.build(STATE.get("build.file"), STATE.get("build.x"),
 					STATE.get("build.y"), STATE.get("build.z"));
 			case COMMAND -> CommandBuilder.free(STATE.get("cmd.text"));

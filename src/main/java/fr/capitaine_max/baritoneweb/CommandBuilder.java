@@ -21,27 +21,44 @@ public final class CommandBuilder {
 	private CommandBuilder() {
 	}
 
-	/** Commande prête ({@code command}) ou explication de l'erreur ({@code error}). */
-	public record Result(String command, String error) {
-		static Result ok(String command) {
-			return new Result(command, null);
+	/**
+	 * Commande(s) prête(s) à envoyer dans l'ordre ({@code commands}) ou explication de l'erreur ({@code error}).
+	 */
+	public record Result(List<String> commands, String error) {
+		static Result ok(String... commands) {
+			return new Result(List.of(commands), null);
 		}
 
 		static Result error(String error) {
-			return new Result(null, error);
+			return new Result(List.of(), error);
 		}
 
 		public boolean isOk() {
-			return command != null;
+			return error == null && !commands.isEmpty();
+		}
+
+		/** Texte affiché : « goto 1 2 3 », ou « goal 1 2 puis #elytra » pour plusieurs commandes. */
+		public String command() {
+			return isOk() ? String.join(" puis #", commands) : null;
 		}
 	}
 
 	public enum GotoMode {
-		XYZ("X Y Z"), XZ("X Z"), Y("Hauteur Y"), BLOCK("Un bloc");
+		XYZ("X Y Z"), XZ("X Z"), Y("Hauteur Y"), BLOCK("Un bloc"), SURFACE("Surface"), ELYTRA("Élytres");
 
 		public final String label;
 
 		GotoMode(String label) {
+			this.label = label;
+		}
+	}
+
+	public enum ExploreMode {
+		EXPLORE("Explorer"), TUNNEL("Tunnel");
+
+		public final String label;
+
+		ExploreMode(String label) {
 			this.label = label;
 		}
 	}
@@ -116,6 +133,20 @@ public final class CommandBuilder {
 	}
 
 	public static Result goTo(GotoMode mode, String x, String y, String z, String block) {
+		if (mode == GotoMode.SURFACE) {
+			return Result.ok("surface");
+		}
+		if (mode == GotoMode.ELYTRA) {
+			String xs = x.strip(), zs = z.strip();
+			if (xs.isEmpty() || zs.isEmpty()) {
+				return Result.error("Indique X et Z de la destination");
+			}
+			if (!isCoord(xs) || !isCoord(zs)) {
+				return Result.error("X et Z doivent être des nombres entiers ou ~");
+			}
+			// L'objectif d'abord, puis le vol (Baritone vole vers l'objectif en cours)
+			return Result.ok("goal " + xs + " " + zs, "elytra");
+		}
 		if (mode == GotoMode.BLOCK) {
 			String b = block.strip().toLowerCase(Locale.ROOT);
 			if (b.isEmpty()) {
@@ -242,6 +273,26 @@ public final class CommandBuilder {
 			return Result.error("X et Z doivent être des nombres entiers ou ~");
 		}
 		return Result.ok("explore " + xs + " " + zs);
+	}
+
+	/** Tunnel tout droit devant : 1×2 par défaut, ou hauteur (2-64), largeur (1-32), longueur (1-1000). */
+	public static Result tunnel(String height, String width, String depth) {
+		List<String> sizes = List.of(height.strip(), width.strip(), depth.strip());
+		long filled = sizes.stream().filter(s -> !s.isEmpty()).count();
+		if (filled == 0) {
+			return Result.ok("tunnel");
+		}
+		if (filled != 3) {
+			return Result.error("Indique hauteur, largeur et longueur, ou aucune des trois");
+		}
+		if (!sizes.stream().allMatch(s -> POSITIVE_INT.matcher(s).matches())) {
+			return Result.error("Les tailles doivent être des nombres entiers positifs");
+		}
+		int h = Integer.parseInt(sizes.get(0)), w = Integer.parseInt(sizes.get(1)), d = Integer.parseInt(sizes.get(2));
+		if (h < 2 || h > 64 || w < 1 || w > 32 || d < 1 || d > 1000) {
+			return Result.error("Hauteur 2 à 64, largeur 1 à 32, longueur 1 à 1000");
+		}
+		return Result.ok("tunnel " + h + " " + w + " " + d);
 	}
 
 	public static Result build(String file, String x, String y, String z) {

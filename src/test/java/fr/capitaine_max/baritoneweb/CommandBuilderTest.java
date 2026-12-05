@@ -55,6 +55,21 @@ class CommandBuilderTest {
 	}
 
 	@Test
+	void surfaceElytresTunnel() {
+		assertEquals("surface", ok(CommandBuilder.goTo(GotoMode.SURFACE, "", "", "", "")));
+		CommandBuilder.Result vol = CommandBuilder.goTo(GotoMode.ELYTRA, "1000", "", "-2000", "");
+		assertEquals(List.of("goal 1000 -2000", "elytra"), vol.commands());
+		assertEquals("goal 1000 -2000 puis #elytra", vol.command());
+		assertEquals("Indique X et Z de la destination", err(CommandBuilder.goTo(GotoMode.ELYTRA, "10", "", "", "")));
+
+		assertEquals("tunnel", ok(CommandBuilder.tunnel("", "", "")));
+		assertEquals("tunnel 3 3 50", ok(CommandBuilder.tunnel("3", " 3", "50 ")));
+		assertEquals("Indique hauteur, largeur et longueur, ou aucune des trois", err(CommandBuilder.tunnel("3", "", "")));
+		assertEquals("Hauteur 2 à 64, largeur 1 à 32, longueur 1 à 1000", err(CommandBuilder.tunnel("1", "1", "10")));
+		err(CommandBuilder.tunnel("3", "x", "10"));
+	}
+
+	@Test
 	void commandeLibre() {
 		assertEquals("tunnel", ok(CommandBuilder.free("  #tunnel ")));
 		assertEquals("wp goto maison", ok(CommandBuilder.free("wp goto maison")));

@@ -232,9 +232,8 @@ h1 {
 	margin: 16px auto 0;
 	padding: 0 16px;
 	display: flex;
+	flex-wrap: wrap; /* 10 onglets : à la ligne plutôt que cachés */
 	gap: 4px;
-	overflow-x: auto;
-	scrollbar-width: none;
 }
 .onglets::-webkit-scrollbar { display: none; }
 .onglet {
@@ -245,7 +244,7 @@ h1 {
 	border: 2px solid #000;
 	border-bottom: none;
 	box-shadow: inset 2px 2px 0 #4a4a4a;
-	padding: 9px 14px;
+	padding: 9px 11px;
 	cursor: pointer;
 	white-space: nowrap;
 	-webkit-tap-highlight-color: transparent;
@@ -491,21 +490,27 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 	<!-- ===== Aller à ===== -->
 	<section class="panneau" id="p-aller" role="tabpanel">
 		<h2>Aller à</h2>
-		<p class="aide">Les coordonnées acceptent « ~ » comme dans Minecraft (ex. <code>~</code> ou <code>~-10</code>).</p>
+		<p class="aide" data-pour="xyz xz y elytres">Les coordonnées acceptent « ~ » comme dans Minecraft (ex. <code>~</code> ou <code>~-10</code>).</p>
+		<p class="aide" data-pour="surface">Remonte à la surface (ou au plus haut espace libre) : pratique pour sortir d'une grotte ou d'une mine.</p>
+		<p class="aide" data-pour="elytres">Vol automatique <b>dans le Nether seulement</b>, avec des élytres équipées et des fusées dans l'inventaire.
+			La première fois, Baritone affiche un avertissement dans le chat : lis-le, puis accepte-le dans l'onglet Commande avec
+			<code>set elytraTermsAccepted true</code>.</p>
 		<div class="modes" data-groupe="aller">
 			<button type="button" class="btn" data-mode="xyz" aria-pressed="true">X Y Z</button>
 			<button type="button" class="btn" data-mode="xz" aria-pressed="false">X Z</button>
 			<button type="button" class="btn" data-mode="y" aria-pressed="false">Hauteur Y</button>
 			<button type="button" class="btn" data-mode="bloc" aria-pressed="false">Un bloc</button>
+			<button type="button" class="btn" data-mode="surface" aria-pressed="false">Surface</button>
+			<button type="button" class="btn" data-mode="elytres" aria-pressed="false">Élytres</button>
 		</div>
 		<div class="champs">
-			<div class="champ" data-pour="xyz xz"><label for="aller-x">X</label><input type="text" id="aller-x" inputmode="text" autocomplete="off" placeholder="100"></div>
+			<div class="champ" data-pour="xyz xz elytres"><label for="aller-x">X</label><input type="text" id="aller-x" inputmode="text" autocomplete="off" placeholder="100"></div>
 			<div class="champ" data-pour="xyz y"><label for="aller-y">Y</label><input type="text" id="aller-y" inputmode="text" autocomplete="off" placeholder="64"></div>
-			<div class="champ" data-pour="xyz xz"><label for="aller-z">Z</label><input type="text" id="aller-z" inputmode="text" autocomplete="off" placeholder="-250"></div>
+			<div class="champ" data-pour="xyz xz elytres"><label for="aller-z">Z</label><input type="text" id="aller-z" inputmode="text" autocomplete="off" placeholder="-250"></div>
 			<div class="champ large" data-pour="bloc"><label for="aller-bloc">Bloc (le plus proche)</label><input type="text" id="aller-bloc" list="liste-blocs" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="crafting_table"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn" id="aller-mapos" data-ma-position>Ma position</button>
+			<button type="button" class="btn" id="aller-mapos" data-ma-position data-pour="xyz xz y">Ma position</button>
 			<button type="button" class="btn principal" id="aller-go">Y aller</button>
 		</div>
 		<div class="apercu" id="aller-apercu"></div>
@@ -574,13 +579,21 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 	<!-- ===== Explorer ===== -->
 	<section class="panneau" id="p-explorer" role="tabpanel" hidden>
 		<h2>Explorer</h2>
-		<p class="aide">Explore le monde au hasard pour charger de nouveaux chunks. X et Z sont facultatifs (point de départ).</p>
+		<div class="modes" data-groupe="explorer">
+			<button type="button" class="btn" data-mode="explorer" aria-pressed="true">Explorer</button>
+			<button type="button" class="btn" data-mode="tunnel" aria-pressed="false">Tunnel</button>
+		</div>
+		<p class="aide" data-pour="explorer">Explore le monde au hasard pour charger de nouveaux chunks. X et Z sont facultatifs (point de départ).</p>
+		<p class="aide" data-pour="tunnel">Creuse tout droit, dans la direction où regarde ton personnage. Sans tailles : tunnel de 1×2 sans fin.</p>
 		<div class="champs">
-			<div class="champ"><label for="explorer-x">X (facultatif)</label><input type="text" id="explorer-x" autocomplete="off" placeholder="0"></div>
-			<div class="champ"><label for="explorer-z">Z (facultatif)</label><input type="text" id="explorer-z" autocomplete="off" placeholder="0"></div>
+			<div class="champ" data-pour="explorer"><label for="explorer-x">X (facultatif)</label><input type="text" id="explorer-x" autocomplete="off" placeholder="0"></div>
+			<div class="champ" data-pour="explorer"><label for="explorer-z">Z (facultatif)</label><input type="text" id="explorer-z" autocomplete="off" placeholder="0"></div>
+			<div class="champ" data-pour="tunnel"><label for="tunnel-h">Hauteur (2-64)</label><input type="text" id="tunnel-h" inputmode="numeric" autocomplete="off" placeholder="2"></div>
+			<div class="champ" data-pour="tunnel"><label for="tunnel-l">Largeur (1-32)</label><input type="text" id="tunnel-l" inputmode="numeric" autocomplete="off" placeholder="1"></div>
+			<div class="champ" data-pour="tunnel"><label for="tunnel-p">Longueur (1-1000)</label><input type="text" id="tunnel-p" inputmode="numeric" autocomplete="off" placeholder="50"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn" id="explorer-mapos" data-ma-position>Ma position</button>
+			<button type="button" class="btn" id="explorer-mapos" data-ma-position data-pour="explorer">Ma position</button>
 			<button type="button" class="btn principal" id="explorer-go">Explorer</button>
 		</div>
 		<div class="apercu" id="explorer-apercu"></div>
@@ -921,6 +934,14 @@ const mots = (v) => v.split(/\s+/).filter(Boolean);
 const constructeurs = {
 	aller() {
 		const mode = modes.aller;
+		if (mode === "surface") return { cmd: "surface" };
+		if (mode === "elytres") {
+			const x = val("aller-x"), z = val("aller-z");
+			if (!x || !z) return { erreur: "Indique X et Z de la destination" };
+			if (!estCoord(x) || !estCoord(z)) return { erreur: "X et Z doivent être des nombres entiers ou ~" };
+			// L'objectif d'abord, puis le vol (Baritone vole vers l'objectif en cours)
+			return { cmds: ["goal " + x + " " + z, "elytra"] };
+		}
 		if (mode === "bloc") {
 			const b = val("aller-bloc").toLowerCase();
 			if (!b) return { erreur: "Indique un bloc (ex. crafting_table)" };
@@ -981,6 +1002,16 @@ const constructeurs = {
 		return { cmd: "follow entity " + e.join(" ") };
 	},
 	explorer() {
+		if (modes.explorer === "tunnel") {
+			const t = ["tunnel-h", "tunnel-l", "tunnel-p"].map(val);
+			const remplis = t.filter(Boolean).length;
+			if (remplis === 0) return { cmd: "tunnel" };
+			if (remplis !== 3) return { erreur: "Indique hauteur, largeur et longueur, ou aucune des trois" };
+			if (!t.every(estEntierPositif)) return { erreur: "Les tailles doivent être des nombres entiers positifs" };
+			const [h, l, p] = t.map(Number);
+			if (h < 2 || h > 64 || l < 1 || l > 32 || p < 1 || p > 1000) return { erreur: "Hauteur 2 à 64, largeur 1 à 32, longueur 1 à 1000" };
+			return { cmd: "tunnel " + h + " " + l + " " + p };
+		}
 		const x = val("explorer-x"), z = val("explorer-z");
 		if (!x && !z) return { cmd: "explore" };
 		if (!x || !z) return { erreur: "Indique X et Z, ou aucun des deux" };
@@ -1013,7 +1044,7 @@ function apercus() {
 		} else {
 			el.className = "apercu";
 			const code = document.createElement("code");
-			code.textContent = "#" + r.cmd;
+			code.textContent = "#" + (r.cmds ? r.cmds.join(" puis #") : r.cmd);
 			el.append("Commande : ", code);
 		}
 	}
@@ -1027,7 +1058,12 @@ for (const nom of Object.keys(constructeurs)) {
 		const r = constructeurs[nom]();
 		if (r.erreur) { toast(r.erreur, false); return; }
 		bouton.disabled = true; // évite les doubles envois
-		try { await envoyerCommande(r.cmd); } finally { bouton.disabled = false; }
+		try {
+			// Plusieurs commandes (ex. élytres : objectif puis vol) : l'une après l'autre, arrêt à la première refusée
+			for (const c of r.cmds || [r.cmd]) {
+				if (!(await envoyerCommande(c))) break;
+			}
+		} finally { bouton.disabled = false; }
 	});
 }
 
