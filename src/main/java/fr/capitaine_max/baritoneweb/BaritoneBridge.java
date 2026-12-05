@@ -87,6 +87,7 @@ public final class BaritoneBridge {
 		return switch (key) {
 			case "defend" -> SurvivalHelper.SETTINGS.defend();
 			case "autoEat" -> SurvivalHelper.SETTINGS.autoEat();
+			case "keepToken" -> BaritoneWebMod.isKeepToken();
 			default -> throw new IllegalArgumentException("Réglage inconnu : " + key);
 		};
 	}
@@ -95,6 +96,7 @@ public final class BaritoneBridge {
 		switch (key) {
 			case "defend" -> SurvivalHelper.SETTINGS.setDefend(value);
 			case "autoEat" -> SurvivalHelper.SETTINGS.setAutoEat(value);
+			case "keepToken" -> BaritoneWebMod.setKeepToken(value);
 			default -> throw new IllegalArgumentException("Réglage inconnu : " + key);
 		}
 	}
@@ -115,6 +117,10 @@ public final class BaritoneBridge {
 					baritoneChanged = true;
 				} else {
 					setModSetting(entry.key(), change.getValue());
+					if (entry.key().equals("keepToken") && change.getValue()) {
+						warning = "Code gardé : il reste valable même après avoir fermé le jeu. "
+								+ "« Nouveau code » (écran Téléphone) pour le changer.";
+					}
 					if (entry.key().equals("defend") && change.getValue() && !Minecraft.getInstance().hasSingleplayerServer()
 							&& Minecraft.getInstance().player != null) {
 						warning = "Attention : sur un serveur, la défense automatique peut être vue comme de la triche"

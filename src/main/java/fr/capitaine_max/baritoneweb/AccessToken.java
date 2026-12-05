@@ -22,9 +22,19 @@ public final class AccessToken {
 		this.value = generate();
 	}
 
-	/** Code fixe (tests). */
+	/** Code fixe (tests, ou code gardé d'un lancement à l'autre). */
 	AccessToken(String value) {
 		this.value = value;
+	}
+
+	/** Code gardé dans la config, s'il est valide ; sinon un nouveau code aléatoire. */
+	public static AccessToken fromSaved(String saved) {
+		return isValid(saved) ? new AccessToken(saved) : new AccessToken();
+	}
+
+	/** 32 caractères de l'alphabet du code (lettres et chiffres). */
+	public static boolean isValid(String candidate) {
+		return candidate != null && candidate.length() == LENGTH && candidate.matches("[A-Za-z0-9]+");
 	}
 
 	public String value() {

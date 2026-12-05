@@ -22,7 +22,8 @@ public final class ToggleSettings {
 			new Entry("allowParkour", "Parkour (sauts entre blocs)", "Parkour", true),
 			new Entry("avoidance", "Contourner les monstres sur le trajet", "Contourner", true),
 			new Entry("defend", "Se défendre (monstres et créatures qui l'attaquent)", "Se défendre", false),
-			new Entry("autoEat", "Manger tout seul (faim à 7 cuisses ou moins)", "Manger seul", false));
+			new Entry("autoEat", "Manger tout seul (faim à 7 cuisses ou moins)", "Manger seul", false),
+			new Entry("keepToken", "Garder le même code d'accès (pour l'icône sur l'écran d'accueil)", "Garder le code", false));
 
 	private ToggleSettings() {
 	}

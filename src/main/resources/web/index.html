@@ -7,6 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-title" content="Baritone">
+<link rel="icon" type="image/png" href="/icon-180.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>Baritone Web</title>
 <style>
 /* ===== Police pixel Monocraft (licence SIL OFL 1.1, servie par le mod) ===== */
@@ -658,6 +662,8 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 	<section class="panneau" id="p-reglages" role="tabpanel" hidden>
 		<h2>Réglages</h2>
 		<p class="aide">Appuie sur un réglage pour passer de Oui à Non. Ils sont sauvegardés comme avec <code>#set</code>.</p>
+		<p class="aide">Icône sur l'écran d'accueil : active « Garder le même code », puis ajoute la page
+			(iPhone, Safari : <b>Partager → Sur l'écran d'accueil</b> ; Android, Chrome : <b>⋮ → Ajouter à l'écran d'accueil</b>).</p>
 		<div class="reglages" id="reglages"></div>
 	</section>
 	<!-- ===== Journal (toujours visible) ===== -->
@@ -1158,6 +1164,7 @@ const REGLAGES = [
 	["avoidance", "Contourner les monstres sur le trajet"],
 	["defend", "Se défendre (monstres et créatures qui l'attaquent)"],
 	["autoEat", "Manger tout seul (faim à 7 cuisses ou moins)"],
+	["keepToken", "Garder le même code d'accès (pour l'icône sur l'écran d'accueil)"],
 ];
 const boutonsReglages = {};
 for (const [cle, libelle] of REGLAGES) {
@@ -1181,6 +1188,15 @@ for (const [cle, libelle] of REGLAGES) {
 	$("reglages").appendChild(b);
 }
 
+/**
+ * « Garder le même code » actif : on laisse le code dans l'adresse (?t=…), pour que l'icône ajoutée
+ * à l'écran d'accueil l'enregistre. Sinon, l'adresse reste sans code (plus discret).
+ */
+function urlAvecCode(garder) {
+	const voulue = garder && jeton ? "/?t=" + encodeURIComponent(jeton) : "/";
+	if (location.pathname + location.search !== voulue) history.replaceState(null, "", voulue);
+}
+
 async function chargerReglages() {
 	let valeurs = null;
 	try {
@@ -1198,6 +1214,7 @@ async function chargerReglages() {
 		}
 		b.disabled = false;
 		b.dataset.valeur = String(valeurs[cle]);
+		if (cle === "keepToken") urlAvecCode(valeurs[cle]);
 		v.textContent = valeurs[cle] ? "Oui" : "Non";
 		v.className = "val " + (valeurs[cle] ? "oui" : "non");
 	}
@@ -1408,6 +1425,7 @@ $("notif-fermer").addEventListener("click", () => { $("notif").hidden = true; })
 	apercus();
 	rafraichir();
 	rafraichirJournal();
+	if (jeton) chargerReglages(); // sait si le code est gardé (adresse avec ou sans code)
 })();
 </script>
 </body>

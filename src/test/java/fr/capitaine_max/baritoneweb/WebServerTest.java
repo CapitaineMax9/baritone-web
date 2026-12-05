@@ -219,6 +219,21 @@ class WebServerTest {
 	}
 
 	@Test
+	void iconeEtManifeste() throws Exception {
+		HttpResponse<byte[]> icone = http.send(HttpRequest.newBuilder(
+				URI.create("http://127.0.0.1:" + server.getPort() + "/icon-180.png")).GET().build(),
+				HttpResponse.BodyHandlers.ofByteArray());
+		assertEquals(200, icone.statusCode());
+		assertEquals("image/png", icone.headers().firstValue("Content-Type").orElse(""));
+		HttpResponse<String> manifeste = get("/manifest.webmanifest");
+		assertEquals(200, manifeste.statusCode());
+		assertTrue(manifeste.body().contains("\"standalone\""));
+		// Jamais le code d'accès dans le manifeste (il se télécharge sans code)
+		assertFalse(manifeste.body().contains("?t="));
+		assertTrue(get("/").headers().firstValue("Content-Security-Policy").orElse("").contains("manifest-src 'self'"));
+	}
+
+	@Test
 	void enTetesDeSecurite() throws Exception {
 		HttpResponse<String> r = get("/");
 		assertTrue(r.headers().firstValue("Content-Security-Policy").orElse("").contains("frame-ancestors 'none'"));

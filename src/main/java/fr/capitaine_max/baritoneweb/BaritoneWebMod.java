@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -32,8 +33,12 @@ public class BaritoneWebMod implements ClientModInitializer {
 	public static final String MOD_ID = "baritoneweb";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	/** Code d'accès de la page web : nouveau à chaque lancement du jeu. */
-	private static final AccessToken TOKEN = new AccessToken();
+	/**
+	 * Code d'accès de la page web : nouveau à chaque lancement du jeu, sauf si « Garder le même code »
+	 * est activé (il est alors relu dans config/baritoneweb.json).
+	 */
+	private static AccessToken TOKEN = new AccessToken();
+	private static ModConfig config;
 	private static WebServer webServer;
 	private static KeyMapping openMenuKey;
 	/** Option « Accès téléphone » : désactivée à chaque lancement (le serveur n'écoute que ce PC). */
@@ -41,6 +46,12 @@ public class BaritoneWebMod implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		config = new ModConfig(FabricLoader.getInstance().getConfigDir().resolve("baritoneweb.json")).load();
+		TOKEN = AccessToken.fromSaved(config.token());
+		if (config.keepToken()) {
+			LOGGER.info("Baritone Web : « Garder le même code » activé (code relu dans la config).");
+		}
+
 		// Touche B (modifiable dans Options > Commandes, catégorie « Baritone Web »)
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 		openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -77,7 +88,25 @@ public class BaritoneWebMod implements ClientModInitializer {
 	public static void regenerateToken() {
 		TOKEN.regenerate();
 		LOGGER.info("Baritone Web : nouveau code d'accès créé.");
+		try {
+			config.tokenChanged(TOKEN.value());
+		} catch (IOException e) {
+			LOGGER.error("Baritone Web : impossible d'enregistrer le nouveau code", e);
+		}
 		showLinkInChat(Minecraft.getInstance()); // nouveau lien pour le PC
+	}
+
+	/** « Garder le même code » : le code reste valable d'un lancement à l'autre (icône sur l'écran d'accueil). */
+	public static boolean isKeepToken() {
+		return config != null && config.keepToken();
+	}
+
+	public static void setKeepToken(boolean keep) {
+		try {
+			config.setKeepToken(keep, TOKEN.value());
+		} catch (IOException e) {
+			LOGGER.error("Baritone Web : impossible d'enregistrer « Garder le même code »", e);
+		}
 	}
 
 	public static boolean isPhoneAccess() {

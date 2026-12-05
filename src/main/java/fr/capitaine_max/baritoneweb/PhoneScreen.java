@@ -75,12 +75,25 @@ public class PhoneScreen extends Screen {
 						"Crée un nouveau code d'accès : les pages déjà ouvertes (PC et téléphone) ne marcheront plus.")))
 				.build());
 
+		boolean keep = BaritoneWebMod.isKeepToken();
+		addRenderableWidget(Button.builder(Component.literal("Garder le code : ")
+								.append(Component.literal(keep ? "Oui" : "Non").withStyle(keep ? ChatFormatting.GREEN : ChatFormatting.RED)),
+						b -> {
+							BaritoneWebMod.setKeepToken(!keep);
+							rebuildWidgets();
+						})
+				.bounds(panelLeft + 116, y + 24, 150, 20)
+				.tooltip(Tooltip.create(Component.literal(
+						"Oui : le même code reste valable après avoir fermé le jeu, pour l'icône sur l'écran d'accueil "
+								+ "du téléphone. Non : nouveau code à chaque lancement (plus sûr).")))
+				.build());
+
 		if (on && addresses.size() > 1) {
 			addRenderableWidget(Button.builder(Component.literal("Autre adresse (" + (addressIndex + 1) + "/" + addresses.size() + ")"), b -> {
 						addressIndex = (addressIndex + 1) % addresses.size();
 						rebuildWidgets();
 					})
-					.bounds(panelLeft + 116, y + 24, 140, 20)
+					.bounds(panelLeft + 206, y, 140, 20)
 					.tooltip(Tooltip.create(Component.literal("Le PC a plusieurs adresses : prends celle du même Wi-Fi que le téléphone.")))
 					.build());
 		}

@@ -41,13 +41,16 @@ public class WebServer {
 	public static final String TOKEN_HEADER = "X-Token";
 	/** Politique de sécurité du contenu : rien d'extérieur, pas d'affichage dans un cadre. */
 	private static final String CONTENT_SECURITY_POLICY = "default-src 'none'; script-src 'unsafe-inline'; "
-			+ "style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; "
+			+ "style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; "
 			+ "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 	/** Fichiers servis sans code d'accès : chemin -> (ressource, type). */
 	private static final Map<String, String[]> STATIC_FILES = Map.of(
 			"/", new String[]{"/web/index.html", "text/html; charset=utf-8"},
-			"/monocraft.woff2", new String[]{"/web/monocraft.woff2", "font/woff2"});
+			"/monocraft.woff2", new String[]{"/web/monocraft.woff2", "font/woff2"},
+			"/icon-180.png", new String[]{"/web/icon-180.png", "image/png"},
+			"/icon-512.png", new String[]{"/web/icon-512.png", "image/png"},
+			"/manifest.webmanifest", new String[]{"/web/manifest.webmanifest", "application/manifest+json"});
 
 	/** Ce que le serveur web sait demander au jeu. */
 	public interface Backend {
