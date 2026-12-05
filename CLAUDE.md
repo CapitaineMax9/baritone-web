@@ -44,6 +44,8 @@ src/main/java/fr/capitaine_max/baritoneweb/
                         (épée > hache), mémoire des attaquants (10 s), réglages défense/repas
   SurvivalHelper.java   survie en jeu à chaque tick : défense puis repas, Baritone mis en pause pendant ce temps
   Journal.java          derniers événements (Baritone, défense, repas, fin…) pour la page, sans le jeu
+  ProgressTracker.java  progression 0-1 à partir de estimatedTicksToGoal (1re estimation = départ) + format de durée
+  StatusEvents.java     détecte fin de tâche (« Arrivé à destination » si dans l'objectif), mort, inventaire plein
   PhoneAccess.java      choix de l'IP Wi-Fi du PC (192.168 > 10 > 172.16-31, sans 169.254) et URL du QR code
 src/main/resources/
   fabric.mod.json       dépend de fabricloader, fabric-api et baritone
@@ -82,7 +84,8 @@ Plugin Gradle : `net.fabricmc.fabric-loom` ; dépendances en `implementation` / 
 | Route | Méthode | Rôle |
 |---|---|---|
 | `/` | GET | renvoie `web/index.html` |
-| `/api/status` | GET | `{"x","y","z","vie","faim","actif","processus","objectif","connecte"}` (hors partie : `{"connecte":false}` ; `processus`/`objectif` à `null` au repos) |
+| `/api/status` | GET | `{"x","y","z","vie","faim","actif","processus","objectif","connecte","tempsRestant","progression","placesLibres","placesTotal"}` (hors partie : `{"connecte":false}` ; `processus`/`objectif`/`tempsRestant` (s)/`progression` (0-1) à `null` si inconnus) |
+| `/api/journal` | GET | `?depuis=<id>` -> `{"dernier":<id>,"entrees":[{"id","heure"(ms),"type","texte","notifier"}]}` ; types `baritone`, `info`, `defense`, `repas`, `fin`, `mort`, `inventaire` (les trois derniers : `notifier:true`) ; 100 entrées max |
 | `/api/command` | POST | `{"cmd":"mine 64 diamond_ore"}` -> `getCommandManager().execute(cmd)` |
 | `/api/stop` | POST | `getPathingBehavior().cancelEverything()` |
 | `/api/settings` | GET/POST | allowBreak, allowPlace, legitMine, allowSprint, allowParkour. GET : `{"allowBreak":true,...}` ; POST : `{"allowBreak":false}` (un ou plusieurs, refus si nom inconnu ou valeur non booléenne). Sauvegardé avec `SettingsUtil.save` (comme `#set`), même sans monde chargé |
@@ -122,7 +125,7 @@ Bûcheron (bois à cocher + quantité -> `#mine <q> oak_log ...` ; liste `BOIS` 
 Farm (rayon), Suivre (joueur / joueurs / entité / entités), Explorer (x z optionnels), Construire (fichier + x y z),
 Réglages (interrupteurs Oui/Non). En haut : état en direct (`/api/status` toutes les 500 ms).
 Bouton Stop rouge toujours visible (fixé en bas sur téléphone). Si le mod ne répond pas : « Minecraft non connecté ».
-Police : **Monocraft** (SIL OFL 1.1, © Idrees Hassan), sous-ensemble WOFF2 (~8 Ko) fait avec `pyftsubset`, ligatures désactivées.
+Police : **Monocraft** (SIL OFL 1.1, © Idrees Hassan), sous-ensemble WOFF2 (~8 Ko) fait avec `pyftsubset` (U+0020-007E, U+00A0-00FF, U+0152-0153, U+2010-2027, U+2190-2193, ♥ ◆ ● ✔ ☠), ligatures désactivées.
 Style : **thème sombre façon Minecraft** (boutons gris biseautés, ombre de texte, couleurs des textes du jeu),
 aucune ressource externe (la page doit marcher sans Internet). Données affichées avec `textContent` uniquement (jamais `innerHTML`).
 Minerais par défaut : diamant (coché), fer, or, charbon, cuivre, redstone, lapis, émeraude (normal + deepslate), quartz du Nether, débris antiques.
@@ -164,6 +167,22 @@ Baritone ne mange pas et ne se défend pas : c'est le mod qui le fait (`Survival
 - Testé en vrai (03-05/12/2026) : zombie tué, gros slime découpé, pain mangé à 7 cuisses (chair putréfiée ignorée),
   goto interrompu par un zombie puis repris jusqu'au bout.
 - Monde de test : `allowCommands` activé dans `run/saves/Test/level.dat` (nbtlib) pour `/give`, `/summon`, `/effect`.
+
+## Suivi (1.1)
+
+- `BaritoneBridge.readState()` donne aussi `etaTicks` (`estimatedTicksToGoal`), `atGoal` (dernier objectif connu
+  contenant la position du joueur) et `survivalPause`. Le logger de Baritone (`Settings.logger`) est enveloppé une
+  fois pour recopier ses messages dans le journal (préfixe « [Baritone] » retiré), puis il les transmet au chat.
+- `StatusReader` calcule à chaque tick : places libres (36 cases de l'inventaire principal), progression, et les
+  événements (`StatusEvents`) -> journal + `player.sendOverlayMessage` (au-dessus de la barre d'objets).
+  Une fin de tâche n'est signalée que si une vraie tâche a eu lieu (pas seulement une pause de survie).
+- Défense : une ligne de journal par type de créature toutes les 10 s au plus (sinon les petits slimes noient le journal).
+- Page : ligne « Progression » (barre + « ≈ 1 min 15 s ») et « Inventaire » dans l'en-tête ; panneau Journal
+  toujours visible (50 dernières lignes) ; `/api/journal` toutes les secondes ; les événements `notifier`
+  arrivés **après** le chargement -> bandeau + bip (WebAudio, débloqué au 1er clic/toucher) + vibration (Android).
+  Si `dernier` diminue (jeu relancé), le journal repart de zéro. Arrêt sur 401/403/429 comme `/api/status`.
+- Menu B : 3e ligne d'état (barre, temps, inventaire) ; onglets et contenu descendus de 11 px.
+- Testé en vrai : goto de 60 blocs depuis la page (barre, temps, « Arrivé à destination » en 8 s), `/kill` -> « Tu es mort ! ».
 
 ## Accès téléphone (étape 8)
 

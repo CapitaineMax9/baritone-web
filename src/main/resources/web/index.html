@@ -121,6 +121,50 @@ h1 {
 .actif { color: var(--vert); }
 .repos { color: var(--gris); }
 .objectif { color: var(--aqua); }
+/* Barre de progression façon barre d'expérience */
+.progres {
+	display: inline-block;
+	width: 90px;
+	height: 9px;
+	vertical-align: middle;
+	background: #111;
+	border: 1px solid #000;
+	box-shadow: inset 0 0 0 1px #3a3a3a;
+}
+.progres > span { display: block; height: 100%; width: 0; background: #7ef52a; transition: width .4s; }
+.plein { color: var(--rouge); font-weight: bold; }
+
+/* Journal des événements */
+.journal { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: 13px; }
+.journal li { padding: 4px 0; border-bottom: 1px solid #222; word-break: break-word; }
+.journal .heure { color: var(--gris-fonce); margin-right: 8px; }
+.journal .t-baritone { color: #ff55ff; }
+.journal .t-defense { color: var(--rouge); }
+.journal .t-repas { color: var(--or); }
+.journal .t-fin { color: var(--vert); }
+.journal .t-mort { color: var(--rouge); font-weight: bold; }
+.journal .t-inventaire { color: var(--jaune); }
+.journal-panneau { margin-top: 16px; }
+
+/* Bandeau de notification (fin de tâche, mort, inventaire plein) */
+.notif {
+	position: fixed;
+	top: 92px; /* sous l'en-tête fixe du PC (sur téléphone : voir plus bas) */
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 40;
+	max-width: min(92vw, 560px);
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 10px 14px;
+	background: #1d2a12;
+	border: 2px solid #000;
+	box-shadow: inset 2px 2px 0 #4f7a2e, 0 4px 18px rgba(0,0,0,.6);
+	color: var(--vert);
+	font-size: 15px;
+}
+.notif.mort { background: #3a1414; box-shadow: inset 2px 2px 0 #6b2626, 0 4px 18px rgba(0,0,0,.6); color: #ffd0d0; }
 
 /* ===== Boutons façon Minecraft ===== */
 .btn {
@@ -375,6 +419,7 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 		font-size: 20px;
 	}
 	.toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+	.notif { top: calc(12px + env(safe-area-inset-top)); }
 	/* Onglets sur plusieurs lignes : tous visibles sans défiler */
 	.onglets { margin-top: 12px; flex-wrap: wrap; overflow: visible; gap: 6px; margin-bottom: 8px; }
 	.onglet { border-bottom: 2px solid #000; flex: 1 1 auto; text-align: center; }
@@ -400,6 +445,8 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 			<div class="ligne"><span class="lib">Faim </span><span id="faim" class="faim">—</span></div>
 			<div class="ligne large"><span class="lib">Baritone </span><span id="baritone" class="repos">—</span></div>
 			<div class="ligne large"><span class="lib">Objectif </span><span id="objectif" class="objectif">—</span></div>
+			<div class="ligne large"><span class="lib">Progression </span><span class="progres" aria-hidden="true"><span id="progres-barre"></span></span> <span id="temps">—</span></div>
+			<div class="ligne large"><span class="lib">Inventaire </span><span id="inventaire">—</span></div>
 		</div>
 		<button type="button" id="stop" class="btn btn-stop" title="Arrêter tout ce que fait Baritone">STOP</button>
 	</div>
@@ -547,7 +594,18 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 		<p class="aide">Appuie sur un réglage pour passer de Oui à Non. Ils sont sauvegardés comme avec <code>#set</code>.</p>
 		<div class="reglages" id="reglages"></div>
 	</section>
+	<!-- ===== Journal (toujours visible) ===== -->
+	<section class="panneau journal-panneau" id="journal" aria-live="polite">
+		<h2>Journal</h2>
+		<p class="aide" id="journal-vide">Aucun événement pour l'instant : les messages de Baritone, les combats, les repas et la fin des tâches s'afficheront ici.</p>
+		<ol class="journal" id="journal-liste"></ol>
+	</section>
 </main>
+
+<div class="notif" id="notif" role="alert" hidden>
+	<span id="notif-texte"></span>
+	<button type="button" class="btn" id="notif-fermer">OK</button>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -677,6 +735,10 @@ function afficherEtat(e, texteBadge, classeBadge) {
 		$("baritone").textContent = "—";
 		$("baritone").className = "repos";
 		$("objectif").textContent = "—";
+		$("progres-barre").style.width = "0";
+		$("temps").textContent = "—";
+		$("inventaire").textContent = "—";
+		$("inventaire").className = "";
 	} else {
 		// Coordonnées du bloc (comme « Block » dans l'écran F3)
 		$("pos").textContent = "X " + Math.floor(e.x) + " Y " + Math.floor(e.y) + " Z " + Math.floor(e.z);
@@ -694,6 +756,16 @@ function afficherEtat(e, texteBadge, classeBadge) {
 		// Texte complet au survol si la ligne est coupée
 		$("baritone").title = $("baritone").textContent;
 		$("objectif").title = $("objectif").textContent;
+		// Progression et temps restant (estimés par Baritone)
+		const p = typeof e.progression === "number" ? e.progression : null;
+		$("progres-barre").style.width = p === null ? "0" : Math.round(p * 100) + "%";
+		$("temps").textContent = typeof e.tempsRestant === "number" ? "≈ " + duree(e.tempsRestant) : "—";
+		// Inventaire
+		if (typeof e.placesLibres === "number") {
+			const plein = e.placesLibres === 0;
+			$("inventaire").textContent = plein ? "Plein !" : e.placesLibres + "/" + e.placesTotal + " places libres";
+			$("inventaire").className = plein ? "plein" : "";
+		}
 	}
 	document.querySelectorAll("[data-ma-position]").forEach((b) => { b.disabled = !enJeu; });
 }
@@ -713,6 +785,14 @@ let minuterieEtat = null;
 function prochainRafraichissement(delai) {
 	clearTimeout(minuterieEtat);
 	minuterieEtat = setTimeout(rafraichir, delai);
+}
+
+/** 75 -> « 1 min 15 s » */
+function duree(secondes) {
+	const s = Math.max(0, Math.round(secondes));
+	if (s < 60) return s + " s";
+	if (s < 3600) return Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") + " s";
+	return Math.floor(s / 3600) + " h " + String(Math.floor((s % 3600) / 60)).padStart(2, "0") + " min";
 }
 
 async function rafraichir() {
@@ -759,6 +839,7 @@ $("alerte-reessayer").addEventListener("click", () => {
 	alerte("");
 	badge("Connexion…", "attente");
 	prochainRafraichissement(0);
+	rafraichirJournal();
 });
 
 // ===== Onglets =====
@@ -767,7 +848,7 @@ onglets.forEach((o) => o.addEventListener("click", () => ouvrirOnglet(o.dataset.
 
 function ouvrirOnglet(nom) {
 	onglets.forEach((o) => o.setAttribute("aria-selected", String(o.dataset.onglet === nom)));
-	document.querySelectorAll(".panneau").forEach((p) => { p.hidden = p.id !== "p-" + nom; });
+	document.querySelectorAll('.panneau[role="tabpanel"]').forEach((p) => { p.hidden = p.id !== "p-" + nom; });
 	if (nom === "reglages") chargerReglages();
 	try { sessionStorage.setItem("baritoneweb-onglet", nom); } catch (e) { /* rien */ }
 }
@@ -1025,6 +1106,100 @@ async function chargerReglages() {
 // ===== Stop =====
 $("stop").addEventListener("click", () => action("/api/stop", {}, "■ Baritone arrêté"));
 
+// ===== Journal et notifications =====
+let dernierJournal = 0;
+let journalCharge = false; // les événements déjà là au chargement ne déclenchent pas de notification
+let journalEnCours = false;
+const JOURNAL_MAX = 50;
+
+function heure(ms) {
+	const d = new Date(ms);
+	return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function ajouterJournal(e) {
+	const li = document.createElement("li");
+	li.className = "t-" + e.type;
+	const h = document.createElement("span");
+	h.className = "heure";
+	h.textContent = heure(e.heure);
+	li.append(h, e.texte);
+	$("journal-liste").prepend(li); // le plus récent en haut
+	while ($("journal-liste").children.length > JOURNAL_MAX) $("journal-liste").lastChild.remove();
+	$("journal-vide").hidden = true;
+}
+
+async function rafraichirJournal() {
+	if (!jeton || journalEnCours) return;
+	journalEnCours = true;
+	let continuer = true;
+	try {
+		const r = await api("/api/journal?depuis=" + dernierJournal);
+		if (r.status === 401 || r.status === 403 || r.status === 429) {
+			continuer = false; // le message est déjà affiché par rafraichir() ; « Réessayer » relance
+		} else if (r.ok) {
+			const j = await r.json();
+			if (j.dernier < dernierJournal) {
+				// Le jeu a été relancé : journal tout neuf
+				dernierJournal = 0;
+				$("journal-liste").replaceChildren();
+			} else {
+				for (const e of j.entrees) {
+					ajouterJournal(e);
+					if (journalCharge && e.notifier) notifier(e);
+				}
+				dernierJournal = Math.max(dernierJournal, j.dernier);
+				journalCharge = true;
+			}
+		}
+	} catch (err) {
+		/* Minecraft non connecté : on réessaie */
+	} finally {
+		journalEnCours = false;
+	}
+	if (continuer) setTimeout(rafraichirJournal, 1000);
+}
+
+// Son : les navigateurs n'autorisent le son qu'après un premier geste (clic, toucher)
+let audio = null;
+function preparerSon() {
+	try {
+		if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+		if (audio.state === "suspended") audio.resume();
+	} catch (err) { /* pas de son possible */ }
+}
+document.addEventListener("pointerdown", preparerSon, { passive: true });
+document.addEventListener("keydown", preparerSon);
+
+function bip(mort) {
+	if (!audio) return;
+	try {
+		const o = audio.createOscillator();
+		const g = audio.createGain();
+		o.type = "square";
+		const t = audio.currentTime;
+		o.frequency.setValueAtTime(mort ? 440 : 880, t);
+		o.frequency.setValueAtTime(mort ? 220 : 1320, t + 0.15);
+		g.gain.setValueAtTime(0.07, t);
+		g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+		o.connect(g);
+		g.connect(audio.destination);
+		o.start(t);
+		o.stop(t + 0.4);
+	} catch (err) { /* rien */ }
+}
+
+/** Bandeau + son + vibration (Android ; Safari iOS ne sait pas vibrer). */
+function notifier(e) {
+	const mort = e.type === "mort";
+	$("notif-texte").textContent = (mort ? "☠ " : "🔔 ") + e.texte;
+	$("notif").className = "notif" + (mort ? " mort" : "");
+	$("notif").hidden = false;
+	bip(mort);
+	try { if (navigator.vibrate) navigator.vibrate(mort ? [400, 150, 400] : [200, 100, 200]); } catch (err) { /* rien */ }
+}
+$("notif-fermer").addEventListener("click", () => { $("notif").hidden = true; });
+
 // ===== Démarrage =====
 (() => {
 	let onglet = "aller";
@@ -1033,6 +1208,7 @@ $("stop").addEventListener("click", () => action("/api/stop", {}, "■ Baritone 
 	ouvrirOnglet(onglet);
 	apercus();
 	rafraichir();
+	rafraichirJournal();
 })();
 </script>
 </body>

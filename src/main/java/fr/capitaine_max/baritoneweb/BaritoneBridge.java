@@ -10,10 +10,12 @@ import baritone.api.process.PathingCommand;
 import baritone.api.process.PathingCommandType;
 import baritone.api.utils.SettingsUtil;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 /**
  * Seule classe qui appelle Baritone.
@@ -129,11 +131,16 @@ public final class BaritoneBridge {
 		};
 	}
 
+	/** Dernier objectif connu : sert à savoir si on est « arrivé » quand Baritone s'arrête (l'objectif disparaît). */
+	private static Goal lastGoal;
+	private static boolean logHooked = false;
+
 	/**
 	 * État actuel de Baritone. À appeler <b>uniquement sur le fil du jeu</b> (StatusReader, à chaque tick).
 	 */
 	public static BaritoneState readState() {
 		IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
+		hookBaritoneLog();
 		IPathingBehavior pathing = baritone.getPathingBehavior();
 		// Un processus qui vient de rendre la main (ex. fin d'un combat) s'appelle « INACTIVE » : on l'ignore
 		IBaritoneProcess process = baritone.getPathingControlManager().mostRecentInControl()
@@ -146,11 +153,45 @@ public final class BaritoneBridge {
 		if (goal == null && process == baritone.getCustomGoalProcess()) {
 			goal = baritone.getCustomGoalProcess().getGoal();
 		}
+		if (goal != null) {
+			lastGoal = goal;
+		}
+		Minecraft client = Minecraft.getInstance();
+		boolean atGoal = lastGoal != null && client.player != null && lastGoal.isInGoal(client.player.blockPosition());
+		Double eta = pathing.estimatedTicksToGoal().orElse(null);
+
 		String goalText = goal == null ? null : goal.toString();
 		return new BaritoneState(
 				pathing.isPathing() || process != null,
 				process == null ? null : BaritoneState.shortenProcess(process.displayName(), goalText),
-				goalText);
+				goalText,
+				goal == null ? null : eta,
+				atGoal,
+				process instanceof SurvivalPause);
+	}
+
+	/** Recopie les messages de Baritone (ceux du chat) dans le journal du mod, une seule fois. */
+	private static void hookBaritoneLog() {
+		if (logHooked) {
+			return;
+		}
+		logHooked = true;
+		Settings.Setting<Consumer<Component>> logger = BaritoneAPI.getSettings().logger;
+		Consumer<Component> original = logger.value;
+		logger.value = message -> {
+			try {
+				String text = message.getString().strip();
+				if (text.startsWith("[Baritone]")) {
+					text = text.substring("[Baritone]".length()).strip();
+				}
+				if (!text.isEmpty()) {
+					Journal.add(Journal.Type.BARITONE, text);
+				}
+			} catch (Throwable ignored) {
+				// le journal ne doit jamais empêcher le message d'arriver dans le chat
+			}
+			original.accept(message);
+		};
 	}
 
 	/**

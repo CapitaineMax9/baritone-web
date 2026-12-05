@@ -143,6 +143,15 @@ class WebServerTest {
 	}
 
 	@Test
+	void journalDepuisUnNumero() throws Exception {
+		HttpResponse<String> r = get("/api/journal?depuis=0");
+		assertEquals(200, r.statusCode());
+		assertTrue(r.body().contains("\"entrees\""));
+		assertEquals(400, get("/api/journal?depuis=abc").statusCode());
+		assertEquals(400, get("/api/journal?depuis=-1").statusCode());
+	}
+
+	@Test
 	void racineRenvoieLaPage() throws Exception {
 		HttpResponse<String> r = get("/");
 		assertEquals(200, r.statusCode());

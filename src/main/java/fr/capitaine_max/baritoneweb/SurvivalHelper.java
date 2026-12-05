@@ -56,6 +56,10 @@ public final class SurvivalHelper {
 	private static int idleTicks = 0;
 	private static int noFoodCooldown = 0;
 	private static boolean pauseRegistered = false;
+	/** Pour ne pas noyer le journal : une ligne par type de créature toutes les 10 s au plus. */
+	private static final long DEFENSE_LOG_INTERVAL_MILLIS = 10_000;
+	private static String lastDefenseLogged = null;
+	private static long lastDefenseLogTime = 0;
 
 	private SurvivalHelper() {
 	}
@@ -186,8 +190,12 @@ public final class SurvivalHelper {
 	}
 
 	private static void fight(Minecraft client, LocalPlayer player, LivingEntity target) {
-		if (state != State.FIGHTING || !target.getName().getString().equals(targetName)) {
-			Journal.add(Journal.Type.DEFENSE, "Défense : " + target.getName().getString());
+		String name = target.getName().getString();
+		long now = System.currentTimeMillis();
+		if (!name.equals(lastDefenseLogged) || now - lastDefenseLogTime > DEFENSE_LOG_INTERVAL_MILLIS) {
+			Journal.add(Journal.Type.DEFENSE, "Défense : " + name);
+			lastDefenseLogged = name;
+			lastDefenseLogTime = now;
 		}
 		if (state != State.FIGHTING) {
 			state = State.FIGHTING;

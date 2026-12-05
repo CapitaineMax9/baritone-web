@@ -63,6 +63,11 @@ public class WebServer {
 
 		/** Modifie des réglages (noms déjà vérifiés). */
 		CompletableFuture<ActionResult> updateSettings(Map<String, Boolean> changes);
+
+		/** Journal des événements après le numéro donné (JSON, voir {@link Journal#toJson(long)}). */
+		default String journalJson(long afterId) {
+			return Journal.instance().toJson(afterId);
+		}
 	}
 
 	private final String host;
@@ -107,6 +112,7 @@ public class WebServer {
 		created.createContext("/api/command", guard(this::handleCommand, true));
 		created.createContext("/api/stop", guard(this::handleStop, true));
 		created.createContext("/api/settings", guard(this::handleSettings, true));
+		created.createContext("/api/journal", guard(this::handleJournal, true));
 
 		executor = Executors.newFixedThreadPool(2, runnable -> {
 			Thread thread = new Thread(runnable, "BaritoneWeb-HTTP");
@@ -250,6 +256,31 @@ public class WebServer {
 				return;
 			}
 			sendResult(exchange, await(backend.stop()));
+		}
+	}
+
+	/** GET /api/journal?depuis=<numéro> : événements plus récents que ce numéro (0 = tout). */
+	private void handleJournal(HttpExchange exchange) throws IOException {
+		try (exchange) {
+			if (!"GET".equals(exchange.getRequestMethod())) {
+				sendText(exchange, 405, "Méthode non autorisée");
+				return;
+			}
+			long after = 0;
+			String query = exchange.getRequestURI().getRawQuery();
+			if (query != null) {
+				for (String part : query.split("&")) {
+					if (part.startsWith("depuis=")) {
+						String value = part.substring("depuis=".length());
+						if (!value.matches("\\d{1,18}")) {
+							sendResult(exchange, ActionResult.error("Paramètre « depuis » invalide"));
+							return;
+						}
+						after = Long.parseLong(value);
+					}
+				}
+			}
+			sendJson(exchange, 200, backend.journalJson(after));
 		}
 	}
 

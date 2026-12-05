@@ -2,8 +2,11 @@ package fr.capitaine_max.baritoneweb;
 
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 /**
  * Lit l'état du joueur et de Baritone à chaque tick (fil du jeu) et le garde en JSON,
@@ -14,6 +17,8 @@ public final class StatusReader {
 	private static volatile String lastJson = Snapshot.DISCONNECTED.toJson();
 	/** Pour n'écrire l'erreur Baritone qu'une fois dans le journal, et pas à chaque tick. */
 	private static boolean baritoneErrorLogged = false;
+	private static final ProgressTracker PROGRESS = new ProgressTracker();
+	private static final StatusEvents EVENTS = new StatusEvents();
 
 	private StatusReader() {
 	}
@@ -24,14 +29,32 @@ public final class StatusReader {
 		if (player == null || client.level == null) {
 			lastSnapshot = Snapshot.DISCONNECTED;
 			lastJson = Snapshot.DISCONNECTED.toJson();
+			EVENTS.update(new StatusEvents.Observation(false, false, false, false, null, false, 0, 0, 0, 0));
 			return;
 		}
+		BaritoneState baritone = readBaritone();
+		Inventory inventory = player.getInventory();
+		int free = 0;
+		for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+			if (inventory.getItem(i).isEmpty()) {
+				free++;
+			}
+		}
+		Double progress = PROGRESS.update(baritone.goal(), baritone.etaTicks());
 		Snapshot snapshot = new Snapshot(true,
 				player.getX(), player.getY(), player.getZ(),
 				player.getHealth(), player.getFoodData().getFoodLevel(),
-				readBaritone());
+				baritone, free, Inventory.INVENTORY_SIZE, progress);
 		lastSnapshot = snapshot;
 		lastJson = snapshot.toJson();
+
+		// Événements : fin de tâche, mort, inventaire plein -> journal + message dans le jeu
+		for (StatusEvents.Event event : EVENTS.update(new StatusEvents.Observation(true, player.isDeadOrDying(),
+				baritone.active(), baritone.survivalPause(), baritone.process(), baritone.atGoal(), free,
+				(long) Math.floor(player.getX()), (long) Math.floor(player.getY()), (long) Math.floor(player.getZ())))) {
+			Journal.add(event.type(), event.text());
+			player.sendOverlayMessage(Component.literal("Baritone Web : " + event.text()).withStyle(ChatFormatting.GOLD));
+		}
 	}
 
 	private static BaritoneState readBaritone() {
@@ -61,12 +84,20 @@ public final class StatusReader {
 
 	/**
 	 * Instantané de l'état, sans dépendance à Minecraft (testable).
-	 * JSON : {"connecte","x","y","z","vie","faim","actif","processus","objectif"}.
+	 * JSON : {"connecte","x","y","z","vie","faim","actif","processus","objectif",
+	 * "tempsRestant" (secondes ou null),"progression" (0 à 1 ou null),"placesLibres","placesTotal"}.
 	 */
 	public record Snapshot(boolean connected, double x, double y, double z,
-						   float health, int food, BaritoneState baritone) {
+						   float health, int food, BaritoneState baritone,
+						   int freeSlots, int totalSlots, Double progress) {
 		public static final Snapshot DISCONNECTED =
-				new Snapshot(false, 0, 0, 0, 0, 0, BaritoneState.IDLE);
+				new Snapshot(false, 0, 0, 0, 0, 0, BaritoneState.IDLE, 0, 0, null);
+
+		/** Temps restant en secondes (arrondi), ou {@code null}. */
+		public Integer etaSeconds() {
+			Double ticks = baritone.etaTicks();
+			return ticks == null || ticks.isNaN() || ticks < 0 ? null : (int) Math.round(ticks / 20.0);
+		}
 
 		public String toJson() {
 			JsonObject json = new JsonObject();
@@ -80,6 +111,19 @@ public final class StatusReader {
 				json.addProperty("actif", baritone.active());
 				addNullable(json, "processus", baritone.process());
 				addNullable(json, "objectif", baritone.goal());
+				Integer eta = etaSeconds();
+				if (eta == null) {
+					json.add("tempsRestant", JsonNull.INSTANCE);
+				} else {
+					json.addProperty("tempsRestant", eta);
+				}
+				if (progress == null) {
+					json.add("progression", JsonNull.INSTANCE);
+				} else {
+					json.addProperty("progression", round2(progress));
+				}
+				json.addProperty("placesLibres", freeSlots);
+				json.addProperty("placesTotal", totalSlots);
 			}
 			return json.toString();
 		}

@@ -41,8 +41,8 @@ public class ControlScreen extends Screen {
 
 	private static final int MARGIN = 8;
 	private static final int MAX_CONTENT_WIDTH = 460;
-	private static final int TABS_Y = 42;
-	private static final int CONTENT_Y = 66;
+	private static final int TABS_Y = 53;
+	private static final int CONTENT_Y = 77;
 	private static final int BOX_HEIGHT = 16;
 	private static final int BUTTON_HEIGHT = 20;
 	private static final int MESSAGE_TICKS = 100; // 5 secondes
@@ -483,6 +483,26 @@ public class ControlScreen extends Screen {
 		segments(graphics, y2,
 				"Baritone ", GRAY, baritone + "   ", b.active() ? GREEN : GRAY,
 				"Objectif ", GRAY, b.goal() != null ? b.goal() : "—", AQUA);
+
+		// Ligne 3 : barre de progression + temps restant, puis inventaire
+		int y3 = 40;
+		String label = "Progression ";
+		graphics.text(font, label, left, y3, GRAY, true);
+		int barX = left + font.width(label);
+		int barWidth = 60;
+		graphics.fill(barX, y3, barX + barWidth, y3 + 7, 0xFF111111);
+		if (s.progress() != null) {
+			graphics.fill(barX + 1, y3 + 1, barX + 1 + (int) Math.round((barWidth - 2) * s.progress()), y3 + 6, 0xFF7EF52A);
+		}
+		Integer eta = s.etaSeconds();
+		int x = barX + barWidth + 6;
+		String time = eta != null ? "≈ " + ProgressTracker.formatDuration(eta) + "   " : "—   ";
+		graphics.text(font, time, x, y3, WHITE, true);
+		x += font.width(time);
+		boolean full = s.freeSlots() == 0;
+		graphics.text(font, "Inventaire ", x, y3, GRAY, true);
+		x += font.width("Inventaire ");
+		graphics.text(font, full ? "Plein !" : s.freeSlots() + "/" + s.totalSlots() + " libres", x, y3, full ? RED : WHITE, true);
 	}
 
 	/** Écrit des morceaux de texte colorés à la suite, coupés à la largeur du panneau. */
