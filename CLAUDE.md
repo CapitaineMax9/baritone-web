@@ -114,6 +114,7 @@ Mise en œuvre (étape 6) :
 ## Page web
 
 Onglets : Aller à (x y z / x z / y / bloc, bouton « ma position »), Miner (minerais à cocher + quantité),
+Bûcheron (bois à cocher + quantité -> `#mine <q> oak_log ...` ; liste `BOIS` = `CommandBuilder.Wood`, chêne coché),
 Farm (rayon), Suivre (joueur / joueurs / entité / entités), Explorer (x z optionnels), Construire (fichier + x y z),
 Réglages (interrupteurs Oui/Non). En haut : état en direct (`/api/status` toutes les 500 ms).
 Bouton Stop rouge toujours visible (fixé en bas sur téléphone). Si le mod ne répond pas : « Minecraft non connecté ».

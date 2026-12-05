@@ -3,6 +3,7 @@ package fr.capitaine_max.baritoneweb;
 import fr.capitaine_max.baritoneweb.CommandBuilder.FollowMode;
 import fr.capitaine_max.baritoneweb.CommandBuilder.GotoMode;
 import fr.capitaine_max.baritoneweb.CommandBuilder.Ore;
+import fr.capitaine_max.baritoneweb.CommandBuilder.Wood;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
@@ -17,6 +18,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Mêmes commandes que la page web (voir test_page.js / constructeurs JS). */
 class CommandBuilderTest {
@@ -53,6 +55,14 @@ class CommandBuilderTest {
 	}
 
 	@Test
+	void bucheron() {
+		assertEquals("mine 32 oak_log birch_log", ok(CommandBuilder.chop(Set.of(Wood.BIRCH, Wood.OAK), "32")));
+		assertEquals("mine crimson_stem", ok(CommandBuilder.chop(Set.of(Wood.CRIMSON), "")));
+		assertEquals("Coche au moins un bois", err(CommandBuilder.chop(Set.of(), "")));
+		assertEquals("La quantité doit être un nombre entier positif", err(CommandBuilder.chop(Set.of(Wood.OAK), "beaucoup")));
+	}
+
+	@Test
 	void farmSuivreExplorerConstruire() {
 		assertEquals("farm", ok(CommandBuilder.farm("")));
 		assertEquals("farm 30", ok(CommandBuilder.farm("30")));
@@ -75,14 +85,37 @@ class CommandBuilderTest {
 		assertEquals("Nom de fichier sans espace (100 caractères max)", err(CommandBuilder.build("ma maison", "", "", "")));
 	}
 
+	private static String page() throws Exception {
+		try (InputStream in = WebServer.class.getResourceAsStream("/web/index.html")) {
+			assertNotNull(in);
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		}
+	}
+
+	/** Liste « nom=ids » d'un tableau JS de la page (MINERAIS, BOIS). */
+	private static List<String> listeDeLaPage(String page, String constante) {
+		int debut = page.indexOf("const " + constante + " = [");
+		assertTrue(debut >= 0, constante + " absent de la page");
+		String bloc = page.substring(debut, page.indexOf("];", debut));
+		List<String> dansLaPage = new ArrayList<>();
+		Matcher m = Pattern.compile("nom: \"([^\"]+)\", ids: \"([^\"]+)\"").matcher(bloc);
+		while (m.find()) {
+			dansLaPage.add(m.group(1) + "=" + m.group(2));
+		}
+		return dansLaPage;
+	}
+
+	/** Les bois du menu et ceux de la page doivent être les mêmes, dans le même ordre. */
+	@Test
+	void memesBoisQueLaPage() throws Exception {
+		List<String> attendus = Arrays.stream(Wood.values()).map(w -> w.label + "=" + w.ids).toList();
+		assertEquals(attendus, listeDeLaPage(page(), "BOIS"));
+	}
+
 	/** Les minerais du menu et ceux de la page doivent être les mêmes, dans le même ordre. */
 	@Test
 	void memesMineraisQueLaPage() throws Exception {
-		String page;
-		try (InputStream in = WebServer.class.getResourceAsStream("/web/index.html")) {
-			assertNotNull(in);
-			page = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-		}
+		String page = page();
 		int debut = page.indexOf("const MINERAIS = [");
 		String bloc = page.substring(debut, page.indexOf("];", debut));
 		List<String> dansLaPage = new ArrayList<>();

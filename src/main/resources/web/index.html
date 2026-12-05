@@ -414,6 +414,7 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 <nav class="onglets" role="tablist" aria-label="Actions">
 	<button type="button" class="onglet" role="tab" data-onglet="aller" aria-selected="true">Aller à</button>
 	<button type="button" class="onglet" role="tab" data-onglet="miner" aria-selected="false">Miner</button>
+	<button type="button" class="onglet" role="tab" data-onglet="bucheron" aria-selected="false">Bûcheron</button>
 	<button type="button" class="onglet" role="tab" data-onglet="farm" aria-selected="false">Farm</button>
 	<button type="button" class="onglet" role="tab" data-onglet="suivre" aria-selected="false">Suivre</button>
 	<button type="button" class="onglet" role="tab" data-onglet="explorer" aria-selected="false">Explorer</button>
@@ -457,6 +458,20 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 			<button type="button" class="btn principal" id="miner-go">Miner</button>
 		</div>
 		<div class="apercu" id="miner-apercu"></div>
+	</section>
+
+	<!-- ===== Bûcheron ===== -->
+	<section class="panneau" id="p-bucheron" role="tabpanel" hidden>
+		<h2>Bûcheron</h2>
+		<p class="aide">Coche les bois à couper : Baritone va chercher les arbres et récolte les troncs (pratique avant d'aller miner).</p>
+		<div class="minerais" id="bois"></div>
+		<div class="champs">
+			<div class="champ"><label for="bucheron-qte">Quantité (vide = sans limite)</label><input type="text" id="bucheron-qte" inputmode="numeric" autocomplete="off" placeholder="64"></div>
+		</div>
+		<div class="actions">
+			<button type="button" class="btn principal" id="bucheron-go">Couper</button>
+		</div>
+		<div class="apercu" id="bucheron-apercu"></div>
 	</section>
 
 	<!-- ===== Farm ===== -->
@@ -791,6 +806,14 @@ const constructeurs = {
 		if (q && !estEntierPositif(q)) return { erreur: "La quantité doit être un nombre entier positif" };
 		return { cmd: "mine " + (q && q !== "0" ? q + " " : "") + ids.join(" ") };
 	},
+	bucheron() {
+		const ids = [];
+		document.querySelectorAll("#bois input:checked").forEach((c) => ids.push(...c.value.split(" ")));
+		if (ids.length === 0) return { erreur: "Coche au moins un bois" };
+		const q = val("bucheron-qte");
+		if (q && !estEntierPositif(q)) return { erreur: "La quantité doit être un nombre entier positif" };
+		return { cmd: "mine " + (q && q !== "0" ? q + " " : "") + ids.join(" ") };
+	},
 	farm() {
 		const r = val("farm-rayon");
 		if (r && !estEntierPositif(r)) return { erreur: "Le rayon doit être un nombre entier positif" };
@@ -902,23 +925,45 @@ const MINERAIS = [
 	{ nom: "Quartz (Nether)", ids: "nether_quartz_ore", c: "#ece6dc", fond: "nether" },
 	{ nom: "Débris antiques", ids: "ancient_debris", c: "#a07a6a", fond: "debris" },
 ];
-for (const m of MINERAIS) {
-	const label = document.createElement("label");
-	label.className = "minerai";
-	const input = document.createElement("input");
-	input.type = "checkbox";
-	input.value = m.ids;
-	input.checked = !!m.coche;
-	const caseEl = document.createElement("span");
-	caseEl.className = "case";
-	const pierre = document.createElement("span");
-	pierre.className = "pierre" + (m.fond ? " " + m.fond : "");
-	pierre.style.setProperty("--c", m.c);
-	const texte = document.createElement("span");
-	texte.textContent = m.nom;
-	label.append(input, caseEl, pierre, texte);
-	$("minerais").appendChild(label);
+/** Cases à cocher avec une petite icône de bloc (minerais, bois). */
+function casesACocher(conteneur, liste) {
+	for (const m of liste) {
+		const label = document.createElement("label");
+		label.className = "minerai";
+		const input = document.createElement("input");
+		input.type = "checkbox";
+		input.value = m.ids;
+		input.checked = !!m.coche;
+		const caseEl = document.createElement("span");
+		caseEl.className = "case";
+		const pierre = document.createElement("span");
+		pierre.className = "pierre" + (m.fond ? " " + m.fond : "");
+		pierre.style.setProperty("--c", m.c);
+		if (m.b) pierre.style.background = m.b; // écorce du tronc
+		const texte = document.createElement("span");
+		texte.textContent = m.nom;
+		label.append(input, caseEl, pierre, texte);
+		conteneur.appendChild(label);
+	}
 }
+casesACocher($("minerais"), MINERAIS);
+
+// ===== Bois (onglet Bûcheron) : même liste que CommandBuilder.Wood =====
+const BOIS = [
+	{ nom: "Chêne", ids: "oak_log", b: "#6b5332", c: "#b8945f", coche: true },
+	{ nom: "Bouleau", ids: "birch_log", b: "#d8d7d2", c: "#c5b07a" },
+	{ nom: "Sapin", ids: "spruce_log", b: "#3b2a17", c: "#7a5a37" },
+	{ nom: "Jungle", ids: "jungle_log", b: "#5a4a1f", c: "#b88764" },
+	{ nom: "Acacia", ids: "acacia_log", b: "#686259", c: "#ba6337" },
+	{ nom: "Chêne noir", ids: "dark_oak_log", b: "#3c2a14", c: "#4f3218" },
+	{ nom: "Palétuvier", ids: "mangrove_log", b: "#54432b", c: "#773934" },
+	{ nom: "Cerisier", ids: "cherry_log", b: "#36202a", c: "#e3b3ad" },
+	{ nom: "Chêne pâle", ids: "pale_oak_log", b: "#5b5452", c: "#e8dcd9" },
+	{ nom: "Peuplier", ids: "poplar_log", b: "#a9a59a", c: "#d6c79a" },
+	{ nom: "Carmin (Nether)", ids: "crimson_stem", b: "#5c1d2c", c: "#a23b52" },
+	{ nom: "Biscornu (Nether)", ids: "warped_stem", b: "#3a3a4f", c: "#3a8e8c" },
+];
+casesACocher($("bois"), BOIS);
 
 // ===== Réglages Oui/Non =====
 const REGLAGES = [

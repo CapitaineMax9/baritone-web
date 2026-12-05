@@ -3,6 +3,7 @@ package fr.capitaine_max.baritoneweb;
 import fr.capitaine_max.baritoneweb.CommandBuilder.FollowMode;
 import fr.capitaine_max.baritoneweb.CommandBuilder.GotoMode;
 import fr.capitaine_max.baritoneweb.CommandBuilder.Ore;
+import fr.capitaine_max.baritoneweb.CommandBuilder.Wood;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -48,7 +49,7 @@ public class ControlScreen extends Screen {
 
 	/** Onglets, dans le même ordre que la page web. */
 	private enum Tab {
-		GOTO("Aller à"), MINE("Miner"), FARM("Farm"), FOLLOW("Suivre"),
+		GOTO("Aller à"), MINE("Miner"), WOOD("Bûcheron"), FARM("Farm"), FOLLOW("Suivre"),
 		EXPLORE("Explorer"), BUILD("Construire"), SETTINGS("Réglages");
 
 		final String label;
@@ -65,11 +66,17 @@ public class ControlScreen extends Screen {
 		FollowMode followMode = FollowMode.PLAYER;
 		final Map<String, String> fields = new HashMap<>();
 		final Set<Ore> ores = EnumSet.noneOf(Ore.class);
+		final Set<Wood> woods = EnumSet.noneOf(Wood.class);
 
 		State() {
 			for (Ore ore : Ore.values()) {
 				if (ore.checkedByDefault) {
 					ores.add(ore);
+				}
+			}
+			for (Wood wood : Wood.values()) {
+				if (wood.checkedByDefault) {
+					woods.add(wood);
 				}
 			}
 		}
@@ -116,6 +123,7 @@ public class ControlScreen extends Screen {
 		switch (STATE.tab) {
 			case GOTO -> initGoto();
 			case MINE -> initMine();
+			case WOOD -> initWood();
 			case FARM -> initFarm();
 			case FOLLOW -> initFollow();
 			case EXPLORE -> initExplore();
@@ -139,19 +147,30 @@ public class ControlScreen extends Screen {
 		updatePositionButtons();
 	}
 
+	/** Onglets sur une ligne, chacun aussi large que son texte (8 onglets à égalité seraient trop étroits). */
 	private void addTabs() {
 		Tab[] tabs = Tab.values();
 		int gap = 2;
-		int tabWidth = (contentWidth - gap * (tabs.length - 1)) / tabs.length;
+		int[] natural = new int[tabs.length];
+		int totalNatural = 0;
+		for (int i = 0; i < tabs.length; i++) {
+			natural[i] = font.width(tabs[i].label) + 8;
+			totalNatural += natural[i];
+		}
+		int available = contentWidth - gap * (tabs.length - 1);
+		int x = left;
 		for (int i = 0; i < tabs.length; i++) {
 			Tab tab = tabs[i];
+			// Dernier onglet : prend le reste, pour finir pile au bord du panneau
+			int w = i == tabs.length - 1 ? left + contentWidth - x : natural[i] * available / totalNatural;
 			Button button = Button.builder(Component.literal(tab.label), b -> {
 						STATE.tab = tab;
 						rebuildWidgets();
 					})
-					.bounds(left + i * (tabWidth + gap), TABS_Y, tabWidth, 18).build();
+					.bounds(x, TABS_Y, w, 18).build();
 			button.active = STATE.tab != tab; // l'onglet ouvert est grisé
 			addRenderableWidget(button);
+			x += w + gap;
 		}
 	}
 
@@ -221,6 +240,33 @@ public class ControlScreen extends Screen {
 		int y = CONTENT_Y + 64;
 		field("mine.quantity", "Quantité (vide = sans limite)", left, y, 70, 6, "64");
 		actionButton("Miner", left + 80, y + 9, () -> CommandBuilder.mine(STATE.ores, STATE.get("mine.quantity")));
+	}
+
+	private void initWood() {
+		Wood[] woods = Wood.values();
+		int columns = 4;
+		int colWidth = contentWidth / columns;
+		for (int i = 0; i < woods.length; i++) {
+			Wood wood = woods[i];
+			int x = left + (i % columns) * colWidth;
+			int y = CONTENT_Y + (i / columns) * 20;
+			addRenderableWidget(Checkbox.builder(Component.literal(wood.label), font)
+					.pos(x, y)
+					.maxWidth(colWidth - 4)
+					.selected(STATE.woods.contains(wood))
+					.tooltip(Tooltip.create(Component.literal(wood.ids)))
+					.onValueChange((box, checked) -> {
+						if (checked) {
+							STATE.woods.add(wood);
+						} else {
+							STATE.woods.remove(wood);
+						}
+					})
+					.build());
+		}
+		int y = CONTENT_Y + 64;
+		field("wood.quantity", "Quantité (vide = sans limite)", left, y, 70, 6, "64");
+		actionButton("Couper", left + 80, y + 9, () -> CommandBuilder.chop(STATE.woods, STATE.get("wood.quantity")));
 	}
 
 	private void initFarm() {
@@ -459,6 +505,7 @@ public class ControlScreen extends Screen {
 			case GOTO -> CommandBuilder.goTo(STATE.gotoMode, STATE.get("goto.x"), STATE.get("goto.y"),
 					STATE.get("goto.z"), STATE.get("goto.block"));
 			case MINE -> CommandBuilder.mine(STATE.ores, STATE.get("mine.quantity"));
+			case WOOD -> CommandBuilder.chop(STATE.woods, STATE.get("wood.quantity"));
 			case FARM -> CommandBuilder.farm(STATE.get("farm.radius"));
 			case FOLLOW -> CommandBuilder.follow(STATE.followMode, STATE.get("follow.players"), STATE.get("follow.entities"));
 			case EXPLORE -> CommandBuilder.explore(STATE.get("explore.x"), STATE.get("explore.z"));

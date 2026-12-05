@@ -80,6 +80,32 @@ public final class CommandBuilder {
 		}
 	}
 
+	/** Bois proposés dans l'onglet Bûcheron (même liste que BOIS dans index.html). */
+	public enum Wood {
+		OAK("Chêne", "oak_log", true),
+		BIRCH("Bouleau", "birch_log", false),
+		SPRUCE("Sapin", "spruce_log", false),
+		JUNGLE("Jungle", "jungle_log", false),
+		ACACIA("Acacia", "acacia_log", false),
+		DARK_OAK("Chêne noir", "dark_oak_log", false),
+		MANGROVE("Palétuvier", "mangrove_log", false),
+		CHERRY("Cerisier", "cherry_log", false),
+		PALE_OAK("Chêne pâle", "pale_oak_log", false),
+		POPLAR("Peuplier", "poplar_log", false),
+		CRIMSON("Carmin (Nether)", "crimson_stem", false),
+		WARPED("Biscornu (Nether)", "warped_stem", false);
+
+		public final String label;
+		public final String ids;
+		public final boolean checkedByDefault;
+
+		Wood(String label, String ids, boolean checkedByDefault) {
+			this.label = label;
+			this.ids = ids;
+			this.checkedByDefault = checkedByDefault;
+		}
+	}
+
 	static boolean isCoord(String v) {
 		return COORD.matcher(v).matches();
 	}
@@ -135,6 +161,24 @@ public final class CommandBuilder {
 		for (Ore ore : Ore.values()) { // ordre fixe, comme sur la page
 			if (ores.contains(ore)) {
 				ids.add(ore.ids);
+			}
+		}
+		return Result.ok("mine " + (!q.isEmpty() && !q.equals("0") ? q + " " : "") + String.join(" ", ids));
+	}
+
+	/** Bûcheron : Baritone « mine » les troncs choisis (il coupe les arbres). */
+	public static Result chop(Collection<Wood> woods, String quantity) {
+		if (woods.isEmpty()) {
+			return Result.error("Coche au moins un bois");
+		}
+		String q = quantity.strip();
+		if (!q.isEmpty() && !POSITIVE_INT.matcher(q).matches()) {
+			return Result.error("La quantité doit être un nombre entier positif");
+		}
+		List<String> ids = new ArrayList<>();
+		for (Wood wood : Wood.values()) { // ordre fixe, comme sur la page
+			if (woods.contains(wood)) {
+				ids.add(wood.ids);
 			}
 		}
 		return Result.ok("mine " + (!q.isEmpty() && !q.equals("0") ? q + " " : "") + String.join(" ", ids));
