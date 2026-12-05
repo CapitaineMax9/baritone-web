@@ -186,6 +186,14 @@ class WebServerTest {
 	}
 
 	@Test
+	void historique() throws Exception {
+		HttpResponse<String> r = get("/api/historique");
+		assertEquals(200, r.statusCode());
+		assertTrue(r.body().startsWith("{\"commandes\":["));
+		assertEquals(405, post("/api/historique", "{}").statusCode());
+	}
+
+	@Test
 	void racineRenvoieLaPage() throws Exception {
 		HttpResponse<String> r = get("/");
 		assertEquals(200, r.statusCode());

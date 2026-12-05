@@ -74,6 +74,11 @@ public class WebServer {
 			return CompletableFuture.completedFuture(ActionResult.error("Favoris indisponibles"));
 		}
 
+		/** Dernières commandes réussies (JSON, voir {@link CommandHistory#toJson()}). */
+		default String historyJson() {
+			return CommandHistory.instance().toJson();
+		}
+
 		/** Journal des événements après le numéro donné (JSON, voir {@link Journal#toJson(long)}). */
 		default String journalJson(long afterId) {
 			return Journal.instance().toJson(afterId);
@@ -124,6 +129,7 @@ public class WebServer {
 		created.createContext("/api/settings", guard(this::handleSettings, true));
 		created.createContext("/api/journal", guard(this::handleJournal, true));
 		created.createContext("/api/waypoints", guard(this::handleWaypoints, true));
+		created.createContext("/api/historique", guard(this::handleHistory, true));
 
 		executor = Executors.newFixedThreadPool(2, runnable -> {
 			Thread thread = new Thread(runnable, "BaritoneWeb-HTTP");
@@ -319,6 +325,17 @@ public class WebServer {
 				}
 			}
 			sendResult(exchange, await(backend.waypointAction(new Waypoints.Request(action, name, id))));
+		}
+	}
+
+	/** GET : {"commandes":[...]} (la plus récente d'abord). */
+	private void handleHistory(HttpExchange exchange) throws IOException {
+		try (exchange) {
+			if (!"GET".equals(exchange.getRequestMethod())) {
+				sendText(exchange, 405, "Méthode non autorisée");
+				return;
+			}
+			sendJson(exchange, 200, backend.historyJson());
 		}
 	}
 

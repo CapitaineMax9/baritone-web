@@ -184,6 +184,15 @@ public final class CommandBuilder {
 		return Result.ok("mine " + (!q.isEmpty() && !q.equals("0") ? q + " " : "") + String.join(" ", ids));
 	}
 
+	/** Commande libre : n'importe quelle commande Baritone, avec ou sans « # ». */
+	public static Result free(String text) {
+		if (text == null || text.strip().isEmpty() || text.strip().equals("#")) {
+			return Result.error("Tape une commande Baritone (ex. mine diamond_ore)");
+		}
+		String command = CommandValidator.normalize(text);
+		return command == null ? Result.error(CommandValidator.INVALID_MESSAGE) : Result.ok(command);
+	}
+
 	public static Result farm(String radius) {
 		String r = radius.strip();
 		if (!r.isEmpty() && !POSITIVE_INT.matcher(r).matches()) {

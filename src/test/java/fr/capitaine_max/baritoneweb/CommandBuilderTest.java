@@ -55,6 +55,29 @@ class CommandBuilderTest {
 	}
 
 	@Test
+	void commandeLibre() {
+		assertEquals("tunnel", ok(CommandBuilder.free("  #tunnel ")));
+		assertEquals("wp goto maison", ok(CommandBuilder.free("wp goto maison")));
+		assertEquals("Tape une commande Baritone (ex. mine diamond_ore)", err(CommandBuilder.free(" # ")));
+		assertEquals(CommandValidator.INVALID_MESSAGE, err(CommandBuilder.free("mine\nstop")));
+	}
+
+	@Test
+	void historique() {
+		CommandHistory h = new CommandHistory();
+		h.add("mine diamond_ore");
+		h.add("goto 1 2 3");
+		h.add("mine diamond_ore"); // remonte en tête, sans doublon
+		assertEquals(List.of("mine diamond_ore", "goto 1 2 3"), h.list());
+		for (int i = 0; i < 30; i++) {
+			h.add("goto " + i);
+		}
+		assertEquals(CommandHistory.MAX, h.list().size());
+		assertEquals("goto 29", h.list().get(0));
+		assertTrue(h.toJson().startsWith("{\"commandes\":[\"goto 29\""));
+	}
+
+	@Test
 	void bucheron() {
 		assertEquals("mine 32 oak_log birch_log", ok(CommandBuilder.chop(Set.of(Wood.BIRCH, Wood.OAK), "32")));
 		assertEquals("mine crimson_stem", ok(CommandBuilder.chop(Set.of(Wood.CRIMSON), "")));

@@ -483,6 +483,7 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 	<button type="button" class="onglet" role="tab" data-onglet="explorer" aria-selected="false">Explorer</button>
 	<button type="button" class="onglet" role="tab" data-onglet="construire" aria-selected="false">Construire</button>
 	<button type="button" class="onglet" role="tab" data-onglet="favoris" aria-selected="false">Favoris</button>
+	<button type="button" class="onglet" role="tab" data-onglet="commande" aria-selected="false">Commande</button>
 	<button type="button" class="onglet" role="tab" data-onglet="reglages" aria-selected="false">Réglages</button>
 </nav>
 
@@ -623,6 +624,22 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 		<p class="aide" id="fav-vide">Aucun favori pour l'instant.</p>
 	</section>
 
+	<!-- ===== Commande libre ===== -->
+	<section class="panneau" id="p-commande" role="tabpanel" hidden>
+		<h2>Commande</h2>
+		<p class="aide">N'importe quelle commande Baritone, comme dans le chat (ex. <code>tunnel</code>, <code>wp list</code>, <code>set allowBreak false</code>).</p>
+		<div class="champs">
+			<div class="champ large"><label for="commande-texte">Commande (avec ou sans #)</label><input type="text" id="commande-texte" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="#mine 32 iron_ore"></div>
+		</div>
+		<div class="actions">
+			<button type="button" class="btn principal" id="commande-go">Envoyer</button>
+		</div>
+		<div class="apercu" id="commande-apercu"></div>
+		<h2 style="margin-top: 18px; font-size: 15px">Dernières commandes</h2>
+		<ul class="favoris" id="historique"></ul>
+		<p class="aide" id="historique-vide">Aucune commande envoyée depuis le lancement du jeu.</p>
+	</section>
+
 	<!-- ===== Réglages ===== -->
 	<section class="panneau" id="p-reglages" role="tabpanel" hidden>
 		<h2>Réglages</h2>
@@ -723,8 +740,10 @@ async function action(chemin, corps, messageOk) {
 	return false;
 }
 
-function envoyerCommande(cmd) {
-	return action("/api/command", { cmd }, "✔ Envoyé : #" + cmd);
+async function envoyerCommande(cmd) {
+	const ok = await action("/api/command", { cmd }, "✔ Envoyé : #" + cmd);
+	if (!$("p-commande").hidden) chargerHistorique();
+	return ok;
 }
 
 let toastMinuterie;
@@ -886,6 +905,7 @@ function ouvrirOnglet(nom) {
 	document.querySelectorAll('.panneau[role="tabpanel"]').forEach((p) => { p.hidden = p.id !== "p-" + nom; });
 	if (nom === "reglages") chargerReglages();
 	if (nom === "favoris") chargerFavoris();
+	if (nom === "commande") chargerHistorique();
 	try { sessionStorage.setItem("baritoneweb-onglet", nom); } catch (e) { /* rien */ }
 }
 
@@ -932,6 +952,13 @@ const constructeurs = {
 		const q = val("bucheron-qte");
 		if (q && !estEntierPositif(q)) return { erreur: "La quantité doit être un nombre entier positif" };
 		return { cmd: "mine " + (q && q !== "0" ? q + " " : "") + ids.join(" ") };
+	},
+	commande() {
+		let c = val("commande-texte");
+		if (c.startsWith("#")) c = c.slice(1).trim();
+		if (!c) return { erreur: "Tape une commande Baritone (ex. mine diamond_ore)" };
+		if (c.length > 256 || /[\u0000-\u001f\u007f]/.test(c)) return { erreur: "Commande trop longue (256 caractères max) ou avec des caractères interdits" };
+		return { cmd: c };
 	},
 	farm() {
 		const r = val("farm-rayon");
@@ -1201,6 +1228,42 @@ $("fav-enregistrer").addEventListener("click", () => {
 });
 // Distances à jour toutes les 5 s quand l'onglet est ouvert
 setInterval(() => { if (!$("p-favoris").hidden && dernierEtat) chargerFavoris(); }, 5000);
+
+// ===== Historique des commandes =====
+async function chargerHistorique() {
+	let commandes = null;
+	try {
+		const r = await api("/api/historique");
+		if (r.ok) commandes = (await r.json()).commandes;
+	} catch (e) { /* Minecraft non connecté */ }
+	const ul = $("historique");
+	ul.replaceChildren();
+	const liste = Array.isArray(commandes) ? commandes : [];
+	$("historique-vide").hidden = liste.length > 0;
+	for (const c of liste) {
+		const li = document.createElement("li");
+		li.className = "fav";
+		const texte = document.createElement("code");
+		texte.className = "fav-infos";
+		texte.textContent = "#" + c;
+		const relancer = document.createElement("button");
+		relancer.type = "button";
+		relancer.className = "btn principal";
+		relancer.textContent = "Relancer";
+		relancer.addEventListener("click", () => envoyerCommande(c));
+		const modifier = document.createElement("button");
+		modifier.type = "button";
+		modifier.className = "btn";
+		modifier.textContent = "Modifier";
+		modifier.addEventListener("click", () => { $("commande-texte").value = "#" + c; apercus(); $("commande-texte").focus(); });
+		li.append(texte, relancer, modifier);
+		ul.appendChild(li);
+	}
+}
+// Entrée dans le champ = Envoyer
+$("commande-texte").addEventListener("keydown", (ev) => {
+	if (ev.key === "Enter") { ev.preventDefault(); $("commande-go").click(); }
+});
 
 // ===== Stop =====
 $("stop").addEventListener("click", () => action("/api/stop", {}, "■ Baritone arrêté"));

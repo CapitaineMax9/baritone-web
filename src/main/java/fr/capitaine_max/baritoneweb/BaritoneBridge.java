@@ -43,9 +43,13 @@ public final class BaritoneBridge {
 		if (command == null) {
 			return CompletableFuture.completedFuture(ActionResult.error(CommandValidator.INVALID_MESSAGE));
 		}
-		return onGameThread(true, baritone -> baritone.getCommandManager().execute(command)
-				? ActionResult.ok()
-				: ActionResult.error("Commande inconnue ou invalide : " + command));
+		return onGameThread(true, baritone -> {
+			if (!baritone.getCommandManager().execute(command)) {
+				return ActionResult.error("Commande inconnue ou invalide : " + command);
+			}
+			CommandHistory.instance().add(command);
+			return ActionResult.ok();
+		});
 	}
 
 	/** Arrête tout ce que fait Baritone (trajet, minage, suivi…). */

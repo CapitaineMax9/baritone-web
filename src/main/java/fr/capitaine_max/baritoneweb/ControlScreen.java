@@ -53,7 +53,7 @@ public class ControlScreen extends Screen {
 	/** Onglets, dans le même ordre que la page web. */
 	private enum Tab {
 		GOTO("Aller à"), MINE("Miner"), WOOD("Bûcheron"), FARM("Farm"), FOLLOW("Suivre"),
-		EXPLORE("Explorer"), BUILD("Construire"), FAVORITES("Favoris"), SETTINGS("Réglages");
+		EXPLORE("Explorer"), BUILD("Construire"), FAVORITES("Favoris"), COMMAND("Commande"), SETTINGS("Réglages");
 
 		final String label;
 
@@ -133,6 +133,7 @@ public class ControlScreen extends Screen {
 			case EXPLORE -> initExplore();
 			case BUILD -> initBuild();
 			case FAVORITES -> initFavorites();
+			case COMMAND -> initCommand();
 			case SETTINGS -> initSettings();
 		}
 
@@ -431,6 +432,40 @@ public class ControlScreen extends Screen {
 		}
 	}
 
+	/** Commande libre + les 3 dernières commandes (cliquer = la remettre dans le champ, ↻ = la relancer). */
+	private void initCommand() {
+		int y = CONTENT_Y;
+		labels.add(new Label(left, y, "N'importe quelle commande Baritone (avec ou sans #) :"));
+		EditBox box = new EditBox(font, left, y + 12, contentWidth - 96, BOX_HEIGHT, Component.literal("Commande"));
+		box.setMaxLength(CommandValidator.MAX_LENGTH);
+		box.setValue(STATE.get("cmd.text"));
+		box.setHint(Component.literal("#mine 32 iron_ore").withStyle(ChatFormatting.DARK_GRAY));
+		box.setResponder(value -> STATE.fields.put("cmd.text", value));
+		addRenderableWidget(box);
+		actionButton("Envoyer", left + contentWidth - 90, y + 10, () -> CommandBuilder.free(STATE.get("cmd.text")));
+
+		y += 34;
+		List<String> history = CommandHistory.instance().list();
+		labels.add(new Label(left, y, history.isEmpty() ? "Aucune commande envoyée depuis le lancement du jeu." : "Dernières commandes :"));
+		y += 11;
+		for (int i = 0; i < Math.min(3, history.size()); i++) {
+			String command = history.get(i);
+			addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth("#" + command, contentWidth - 40)), b -> {
+						STATE.fields.put("cmd.text", "#" + command);
+						rebuildWidgets();
+					})
+					.bounds(left, y, contentWidth - 24, BUTTON_HEIGHT)
+					.tooltip(Tooltip.create(Component.literal("Remettre « #" + command + " » dans le champ")))
+					.build());
+			addRenderableWidget(Button.builder(Component.literal("↻"),
+							b -> run(BaritoneBridge.executeCommand(command), "Envoyé : #" + command))
+					.bounds(left + contentWidth - 20, y, 20, BUTTON_HEIGHT)
+					.tooltip(Tooltip.create(Component.literal("Relancer « #" + command + " »")))
+					.build());
+			y += 22;
+		}
+	}
+
 	private void runWaypoint(Waypoints.Request request, String okMessage) {
 		run(BaritoneBridge.waypointAction(request), okMessage);
 	}
@@ -511,7 +546,8 @@ public class ControlScreen extends Screen {
 			} else {
 				showMessage(result.message(), RED);
 			}
-			if ((STATE.tab == Tab.SETTINGS || STATE.tab == Tab.FAVORITES) && minecraft.gui.screen() == this) {
+			if ((STATE.tab == Tab.SETTINGS || STATE.tab == Tab.FAVORITES || STATE.tab == Tab.COMMAND)
+					&& minecraft.gui.screen() == this) {
 				rebuildWidgets(); // relit les réglages ou les favoris
 			}
 		}));
@@ -637,6 +673,7 @@ public class ControlScreen extends Screen {
 			case EXPLORE -> CommandBuilder.explore(STATE.get("explore.x"), STATE.get("explore.z"));
 			case BUILD -> CommandBuilder.build(STATE.get("build.file"), STATE.get("build.x"),
 					STATE.get("build.y"), STATE.get("build.z"));
+			case COMMAND -> CommandBuilder.free(STATE.get("cmd.text"));
 			case FAVORITES, SETTINGS -> null;
 		};
 		if (result == null) {
