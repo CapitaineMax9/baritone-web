@@ -46,6 +46,8 @@ src/main/java/fr/capitaine_max/baritoneweb/
   Journal.java          derniers événements (Baritone, défense, repas, fin…) pour la page, sans le jeu
   ProgressTracker.java  progression 0-1 à partir de estimatedTicksToGoal (1re estimation = départ) + format de durée
   StatusEvents.java     détecte fin de tâche (« Arrivé à destination » si dans l'objectif), mort, inventaire plein
+  Waypoints.java        favoris sans le jeu : noms (32 car.), id « tag:x:y:z:date », tri, JSON, actions
+  CommandHistory.java   20 dernières commandes réussies (toutes sources), sans doublon, sans le jeu
   PhoneAccess.java      choix de l'IP Wi-Fi du PC (192.168 > 10 > 172.16-31, sans 169.254) et URL du QR code
 src/main/resources/
   fabric.mod.json       dépend de fabricloader, fabric-api et baritone
@@ -86,6 +88,8 @@ Plugin Gradle : `net.fabricmc.fabric-loom` ; dépendances en `implementation` / 
 | `/` | GET | renvoie `web/index.html` |
 | `/api/status` | GET | `{"x","y","z","vie","faim","actif","processus","objectif","connecte","tempsRestant","progression","placesLibres","placesTotal"}` (hors partie : `{"connecte":false}` ; `processus`/`objectif`/`tempsRestant` (s)/`progression` (0-1) à `null` si inconnus) |
 | `/api/journal` | GET | `?depuis=<id>` -> `{"dernier":<id>,"entrees":[{"id","heure"(ms),"type","texte","notifier"}]}` ; types `baritone`, `info`, `defense`, `repas`, `fin`, `mort`, `inventaire` (les trois derniers : `notifier:true`) ; 100 entrées max |
+| `/api/waypoints` | GET/POST | GET `{"favoris":[{"id","nom","type","libelleType","x","y","z","distance","date"}]}` (maison, favoris par nom, lits, 3 dernières morts). POST `{"action":"enregistrer","nom"}` / `maison` / `aller`+`id` / `supprimer`+`id` / `rentrer` / `mort` |
+| `/api/historique` | GET | `{"commandes":[...]}` : 20 dernières commandes réussies envoyées par le mod (pas celles du chat) |
 | `/api/command` | POST | `{"cmd":"mine 64 diamond_ore"}` -> `getCommandManager().execute(cmd)` |
 | `/api/stop` | POST | `getPathingBehavior().cancelEverything()` |
 | `/api/settings` | GET/POST | allowBreak, allowPlace, legitMine, allowSprint, allowParkour. GET : `{"allowBreak":true,...}` ; POST : `{"allowBreak":false}` (un ou plusieurs, refus si nom inconnu ou valeur non booléenne). Sauvegardé avec `SettingsUtil.save` (comme `#set`), même sans monde chargé |
@@ -226,12 +230,26 @@ Une version publiée à la fois, chacune testée (si possible dans le vrai jeu),
    journal des messages de Baritone sur la page, inventaire résumé (places libres, alerte « plein »).
    - Notification : **bandeau dans la page + son + vibration (Android) + message dans le jeu**.
      Pas de vraies notifications (exigent HTTPS) ; Safari iOS ne vibre pas ; rien si la page est fermée.
-2. **1.2 Actions** : favoris / waypoints Baritone (`#sethome`, `#home`, `#waypoints`), commande libre + historique,
+2. **1.2 Actions** — **fait** (05/12/2026) : favoris / waypoints Baritone (`#sethome`, `#home`, `#waypoints`), commande libre + historique,
    tunnel / surface / élytres.
 3. **1.3 Confort** : icône sur l'écran d'accueil de l'iPhone, plus de réglages Baritone, version anglaise.
    - Icône : option **« Garder le même code »** (code conservé d'un lancement à l'autre) pour que l'icône
      marche à chaque fois ; « Nouveau code » reste disponible. Désactivée par défaut, à documenter côté sécurité.
 4. **2.0 Multi-versions** : autres versions de Minecraft avec Stonecutter (limité aux versions où Baritone existe).
+
+## Actions (1.2)
+
+- Favoris = `IWaypointCollection` de `getWorldProvider().getCurrentWorld()` ; « aller » =
+  `getCustomGoalProcess().setGoalAndPath(new GoalBlock(...))`. Baritone nomme ses morts « death » :
+  `Info.displayName()` traduit un nom égal au tag anglais. Les morts sont enregistrées par Baritone lui-même.
+- Commandes multiples : `CommandBuilder.Result.commands()` (ex. élytres : `goal X Z` puis `elytra`), envoyées
+  l'une après l'autre (menu : `executeAll`, page : boucle), arrêt à la première refusée ; aperçu « … puis #… ».
+- `#elytra` exige que l'utilisateur accepte lui-même `elytraTermsAccepted` (ne jamais l'activer à sa place).
+- Le journal ignore les lignes de Baritone sans texte (`--`, `<< | >> 1/1`).
+- Menu : 10 onglets sur 2 lignes (`CONTENT_Y` calculé), favoris paginés par 2, Bûcheron 4 colonnes,
+  Réglages 3 colonnes (libellés courts dans `ToggleSettings.shortLabel`). Page : onglets à la ligne si besoin.
+- Testé en vrai : maison + favori enregistrés depuis le menu, « Rentrer à la maison » (Z 31 -> 11), favoris lus
+  par `#wp list`, tunnel 3×3×5 (« Done building »), surface, avertissement élytres, page Favoris et Commande.
 
 ## Multi-versions
 

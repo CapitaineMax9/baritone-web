@@ -196,7 +196,8 @@ public final class BaritoneBridge {
 				if (text.startsWith("[Baritone]")) {
 					text = text.substring("[Baritone]".length()).strip();
 				}
-				if (!text.isEmpty()) {
+				// Lignes sans texte utile (séparateurs « -- », pagination « << | >> 1/1 ») : pas dans le journal
+				if (!text.isEmpty() && !text.matches("[-<>|/\\d\\s]+")) {
 					Journal.add(Journal.Type.BARITONE, text);
 				}
 			} catch (Throwable ignored) {

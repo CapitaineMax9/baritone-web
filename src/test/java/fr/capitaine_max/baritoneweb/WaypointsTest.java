@@ -55,6 +55,13 @@ class WaypointsTest {
 	}
 
 	@Test
+	void nomsAnglaisDeBaritoneTraduits() {
+		assertEquals("Mort", new Info("death", Type.MORT, 0, 0, 0, 1).displayName());
+		assertEquals("Maison", new Info("", Type.MAISON, 0, 0, 0, 1).displayName());
+		assertEquals("Ma base", new Info("Ma base", Type.MAISON, 0, 0, 0, 1).displayName());
+	}
+
+	@Test
 	void actions() {
 		assertEquals(Waypoints.Action.ENREGISTRER, Waypoints.Action.parse("enregistrer"));
 		assertEquals(Waypoints.Action.RETOUR_MORT, Waypoints.Action.parse("MORT"));

@@ -216,7 +216,7 @@ public class ControlScreen extends Screen {
 			field("goto.z", "Z", left + 76, y, 70, 10, null);
 			actionButton("Voler", left + 152, y + 9, () -> CommandBuilder.goTo(GotoMode.ELYTRA,
 					STATE.get("goto.x"), "", STATE.get("goto.z"), ""));
-			labels.add(new Label(left, y + 32, "Nether seulement, élytres équipées et fusées dans l'inventaire."));
+			labels.add(new Label(left, y + 32, "Vol longue distance (surtout le Nether) : élytres + fusées."));
 			labels.add(new Label(left, y + 43, "1re fois : lis l'avertissement de Baritone dans le chat, puis"));
 			labels.add(new Label(left, y + 54, "accepte-le avec #set elytraTermsAccepted true (onglet Commande)."));
 			return;
@@ -485,7 +485,7 @@ public class ControlScreen extends Screen {
 
 		y += 34;
 		List<String> history = CommandHistory.instance().list();
-		labels.add(new Label(left, y, history.isEmpty() ? "Aucune commande envoyée depuis le lancement du jeu." : "Dernières commandes :"));
+		labels.add(new Label(left, y, history.isEmpty() ? "Aucune commande envoyée avec Baritone Web pour l'instant." : "Dernières commandes :"));
 		y += 11;
 		for (int i = 0; i < Math.min(3, history.size()); i++) {
 			String command = history.get(i);

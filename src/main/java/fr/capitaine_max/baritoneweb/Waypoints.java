@@ -52,9 +52,12 @@ public final class Waypoints {
 			return type.baritoneTag + ":" + x + ":" + y + ":" + z + ":" + timestamp;
 		}
 
-		/** Nom affiché : le nom donné, sinon le type (ex. « Maison »). */
+		/**
+		 * Nom affiché : le nom donné, sinon le type (ex. « Maison »). Baritone nomme ses morts « death » :
+		 * un nom égal au tag anglais est remplacé par le libellé français.
+		 */
 		public String displayName() {
-			return name == null || name.isBlank() ? type.label : name;
+			return name == null || name.isBlank() || name.equalsIgnoreCase(type.baritoneTag) ? type.label : name;
 		}
 	}
 

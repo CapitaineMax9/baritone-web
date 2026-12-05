@@ -492,9 +492,10 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 		<h2>Aller à</h2>
 		<p class="aide" data-pour="xyz xz y elytres">Les coordonnées acceptent « ~ » comme dans Minecraft (ex. <code>~</code> ou <code>~-10</code>).</p>
 		<p class="aide" data-pour="surface">Remonte à la surface (ou au plus haut espace libre) : pratique pour sortir d'une grotte ou d'une mine.</p>
-		<p class="aide" data-pour="elytres">Vol automatique <b>dans le Nether seulement</b>, avec des élytres équipées et des fusées dans l'inventaire.
-			La première fois, Baritone affiche un avertissement dans le chat : lis-le, puis accepte-le dans l'onglet Commande avec
-			<code>set elytraTermsAccepted true</code>.</p>
+		<p class="aide" data-pour="elytres">Vol automatique longue distance, prévu surtout pour le <b>Nether</b> (marche aussi ailleurs) :
+			élytres équipées et fusées dans l'inventaire. La première fois, Baritone affiche un avertissement dans le chat :
+			lis-le, puis accepte-le dans l'onglet Commande avec <code>set elytraTermsAccepted true</code>.
+			Dans le Nether, il vole mieux s'il connaît la graine du monde (<code>set elytraNetherSeed …</code>).</p>
 		<div class="modes" data-groupe="aller">
 			<button type="button" class="btn" data-mode="xyz" aria-pressed="true">X Y Z</button>
 			<button type="button" class="btn" data-mode="xz" aria-pressed="false">X Z</button>
@@ -650,7 +651,7 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 		<div class="apercu" id="commande-apercu"></div>
 		<h2 style="margin-top: 18px; font-size: 15px">Dernières commandes</h2>
 		<ul class="favoris" id="historique"></ul>
-		<p class="aide" id="historique-vide">Aucune commande envoyée depuis le lancement du jeu.</p>
+		<p class="aide" id="historique-vide">Aucune commande envoyée avec Baritone Web depuis le lancement du jeu (celles tapées dans le chat n'y sont pas).</p>
 	</section>
 
 	<!-- ===== Réglages ===== -->

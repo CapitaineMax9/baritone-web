@@ -12,7 +12,12 @@ Mod **Fabric**, côté client uniquement, par **Capitaine_Max**.
 ## Ce que tu peux faire
 
 - **Aller à** des coordonnées (X Y Z, X Z, une hauteur Y) ou au bloc le plus proche (ex. `crafting_table`).
-  Le bouton « Ma position » remplit les cases avec ta position.
+  Le bouton « Ma position » remplit les cases avec ta position. Aussi : **remonter à la surface** (sortir d'une
+  grotte) et **voler en élytres** jusqu'à un point (voir plus bas).
+- **Favoris** : enregistre tes lieux (« Mine », « Base Nether »…), ta **maison**, et retourne-y en un clic ;
+  **retour à ta dernière mort** pour récupérer tes affaires. Ce sont les waypoints de Baritone (`#wp`).
+- **Commande** : tape n'importe quelle commande Baritone, et relance les dernières en un clic (historique).
+- **Tunnel** (onglet Explorer) : creuse tout droit devant toi, en 1×2 ou à la taille choisie.
 - **Miner** des minerais au choix (diamant, fer, or, charbon, cuivre, redstone, lapis, émeraude,
   quartz du Nether, débris antiques), avec une quantité ou sans limite.
 - **Bûcheron** : couper le bois choisi (chêne, bouleau, sapin, jungle, acacia, chêne noir, palétuvier, cerisier,
@@ -41,7 +46,7 @@ Chaque onglet affiche la commande Baritone qui sera envoyée (ex. `#mine 64 diam
 | [Fabric Loader](https://fabricmc.net/use/installer/) | 0.20.1 ou plus récent |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | pour Minecraft 26.3 |
 | [Baritone](https://github.com/cabaletta/baritone/releases/tag/v1.20.0) | **1.20.0**, fichier `baritone-api-fabric-1.20.0.jar` |
-| Baritone Web | `baritone-web-1.1.0.jar` (ce mod), à télécharger dans les [Releases](https://github.com/CapitaineMax9/baritone-web/releases/latest) |
+| Baritone Web | `baritone-web-1.2.0.jar` (ce mod), à télécharger dans les [Releases](https://github.com/CapitaineMax9/baritone-web/releases/latest) |
 
 Le lanceur officiel de Minecraft fournit déjà Java 25 : rien à installer pour jouer.
 
@@ -96,9 +101,25 @@ Appuie sur **B** pendant une partie : le menu reprend les mêmes onglets que la 
 Le jeu **ne se met pas en pause**. La touche se change dans *Options → Commandes → Raccourcis clavier*,
 catégorie **Baritone Web**.
 
-| Onglet Bûcheron | Réglages |
-|---|---|
-| ![Bûcheron dans le menu en jeu](docs/images/menu-bucheron.png) | ![Réglages dans le menu en jeu](docs/images/menu-reglages.png) |
+| Onglet Bûcheron | Réglages | Favoris |
+|---|---|---|
+| ![Bûcheron dans le menu en jeu](docs/images/menu-bucheron.png) | ![Réglages dans le menu en jeu](docs/images/menu-reglages.png) | ![Favoris dans le menu en jeu](docs/images/menu-favoris.png) |
+
+## Favoris, commande libre, élytres
+
+- **Favoris** (page et menu) : « Enregistrer ma position » avec un nom, « Maison ici », puis « Y aller » ou
+  « Rentrer à la maison ». « Retour à ma mort » te ramène à l'endroit de ta dernière mort (Baritone note
+  chaque mort tout seul). Les favoris sont ceux de Baritone : `#wp list` les montre aussi dans le chat.
+- **Commande** : n'importe quelle commande Baritone, avec ou sans `#` (ex. `tunnel`, `wp list`,
+  `set allowBreak false`). L'historique garde les 20 dernières commandes envoyées avec Baritone Web
+  (page, téléphone ou menu) jusqu'à la fermeture du jeu.
+- **Élytres** (onglet Aller à) : vol automatique longue distance vers X Z, prévu surtout pour le **Nether**
+  (marche aussi ailleurs), avec des élytres équipées et des fusées dans l'inventaire.
+  **La première fois**, Baritone affiche un avertissement dans le chat (fonction expérimentale) : lis-le, puis
+  accepte-le toi-même dans l'onglet Commande avec `set elytraTermsAccepted true`. Dans le Nether, il vole mieux
+  s'il connaît la graine du monde (`set elytraNetherSeed …`).
+
+![Favoris sur la page](docs/images/page-favoris.png)
 
 ## Survie automatique
 
