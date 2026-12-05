@@ -370,6 +370,21 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 .pierre.nether { background: #6b2a2a; }
 .pierre.debris { background: #5b3d33; }
 
+/* Favoris */
+.favoris { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; }
+.fav {
+	display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+	padding: 8px 10px; background: #1f1f1f; border: 2px solid #000; box-shadow: inset 2px 2px 0 #3a3a3a;
+}
+.fav-infos { flex: 1 1 220px; min-width: 0; }
+.fav-type { font-size: 12px; margin-right: 6px; }
+.fav-type.maison { color: var(--vert); }
+.fav-type.favori { color: var(--aqua); }
+.fav-type.lit { color: #ff55ff; }
+.fav-type.mort { color: var(--rouge); }
+.fav-pos { display: block; color: var(--gris); font-size: 12px; }
+.fav .btn { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+
 /* Réglages Oui/Non */
 .reglages { display: grid; gap: 8px; max-width: 640px; }
 .reglage { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 12px; }
@@ -467,6 +482,7 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 	<button type="button" class="onglet" role="tab" data-onglet="suivre" aria-selected="false">Suivre</button>
 	<button type="button" class="onglet" role="tab" data-onglet="explorer" aria-selected="false">Explorer</button>
 	<button type="button" class="onglet" role="tab" data-onglet="construire" aria-selected="false">Construire</button>
+	<button type="button" class="onglet" role="tab" data-onglet="favoris" aria-selected="false">Favoris</button>
 	<button type="button" class="onglet" role="tab" data-onglet="reglages" aria-selected="false">Réglages</button>
 </nav>
 
@@ -586,6 +602,25 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 			<button type="button" class="btn principal" id="construire-go">Construire</button>
 		</div>
 		<div class="apercu" id="construire-apercu"></div>
+	</section>
+
+	<!-- ===== Favoris (waypoints de Baritone) ===== -->
+	<section class="panneau" id="p-favoris" role="tabpanel" hidden>
+		<h2>Favoris</h2>
+		<p class="aide">Les lieux enregistrés dans Baritone pour ce monde (les mêmes qu'avec <code>#wp</code> dans le chat).</p>
+		<div class="actions">
+			<button type="button" class="btn principal" id="fav-rentrer">Rentrer à la maison</button>
+			<button type="button" class="btn" id="fav-mort">Retour à ma mort</button>
+		</div>
+		<div class="champs" style="margin-top: 16px">
+			<div class="champ large"><label for="fav-nom">Nom du nouveau favori</label><input type="text" id="fav-nom" maxlength="32" autocomplete="off" placeholder="Mine de diamants"></div>
+		</div>
+		<div class="actions">
+			<button type="button" class="btn" id="fav-enregistrer" data-ma-position>Enregistrer ma position</button>
+			<button type="button" class="btn" id="fav-maison-ici" data-ma-position>Maison ici</button>
+		</div>
+		<ul class="favoris" id="fav-liste"></ul>
+		<p class="aide" id="fav-vide">Aucun favori pour l'instant.</p>
 	</section>
 
 	<!-- ===== Réglages ===== -->
@@ -850,6 +885,7 @@ function ouvrirOnglet(nom) {
 	onglets.forEach((o) => o.setAttribute("aria-selected", String(o.dataset.onglet === nom)));
 	document.querySelectorAll('.panneau[role="tabpanel"]').forEach((p) => { p.hidden = p.id !== "p-" + nom; });
 	if (nom === "reglages") chargerReglages();
+	if (nom === "favoris") chargerFavoris();
 	try { sessionStorage.setItem("baritoneweb-onglet", nom); } catch (e) { /* rien */ }
 }
 
@@ -1043,8 +1079,8 @@ const BOIS = [
 	{ nom: "Cerisier", ids: "cherry_log", b: "#36202a", c: "#e3b3ad" },
 	{ nom: "Chêne pâle", ids: "pale_oak_log", b: "#5b5452", c: "#e8dcd9" },
 	{ nom: "Peuplier", ids: "poplar_log", b: "#a9a59a", c: "#d6c79a" },
-	{ nom: "Carmin (Nether)", ids: "crimson_stem", b: "#5c1d2c", c: "#a23b52" },
-	{ nom: "Biscornu (Nether)", ids: "warped_stem", b: "#3a3a4f", c: "#3a8e8c" },
+	{ nom: "Carmin", ids: "crimson_stem", b: "#5c1d2c", c: "#a23b52" },
+	{ nom: "Biscornu", ids: "warped_stem", b: "#3a3a4f", c: "#3a8e8c" },
 ];
 casesACocher($("bois"), BOIS);
 
@@ -1102,6 +1138,69 @@ async function chargerReglages() {
 		v.className = "val " + (valeurs[cle] ? "oui" : "non");
 	}
 }
+
+// ===== Favoris =====
+async function chargerFavoris() {
+	let liste = null;
+	try {
+		const r = await api("/api/waypoints");
+		if (r.ok) liste = (await r.json()).favoris;
+	} catch (e) { /* Minecraft non connecté */ }
+	const ul = $("fav-liste");
+	ul.replaceChildren();
+	const favoris = Array.isArray(liste) ? liste : [];
+	$("fav-vide").hidden = favoris.length > 0;
+	$("fav-vide").textContent = liste === null ? "Favoris indisponibles (Minecraft non connecté ?)" : "Aucun favori pour l'instant.";
+	for (const f of favoris) {
+		const li = document.createElement("li");
+		li.className = "fav";
+		const infos = document.createElement("div");
+		infos.className = "fav-infos";
+		const type = document.createElement("span");
+		type.className = "fav-type " + f.type;
+		type.textContent = f.libelleType;
+		const nom = document.createElement("span");
+		nom.textContent = f.type === "favori" ? f.nom : (f.nom !== f.libelleType ? f.nom : "");
+		const pos = document.createElement("span");
+		pos.className = "fav-pos";
+		pos.textContent = "X " + f.x + " Y " + f.y + " Z " + f.z + " · à " + f.distance + " blocs";
+		infos.append(type, nom, pos);
+		const aller = document.createElement("button");
+		aller.type = "button";
+		aller.className = "btn principal";
+		aller.textContent = "Y aller";
+		aller.addEventListener("click", () => actionFavori({ action: "aller", id: f.id }, "✔ En route vers « " + f.nom + " »"));
+		const suppr = document.createElement("button");
+		suppr.type = "button";
+		suppr.className = "btn";
+		suppr.textContent = "✕";
+		suppr.title = "Supprimer";
+		suppr.setAttribute("aria-label", "Supprimer « " + f.nom + " »");
+		suppr.addEventListener("click", () => {
+			if (confirm("Supprimer le favori « " + f.nom + " » ?")) {
+				actionFavori({ action: "supprimer", id: f.id }, "✔ Favori supprimé");
+			}
+		});
+		li.append(infos, aller, suppr);
+		ul.appendChild(li);
+	}
+}
+
+async function actionFavori(corps, messageOk) {
+	await action("/api/waypoints", corps, messageOk);
+	chargerFavoris();
+}
+
+$("fav-rentrer").addEventListener("click", () => actionFavori({ action: "rentrer" }, "✔ En route vers la maison"));
+$("fav-mort").addEventListener("click", () => actionFavori({ action: "mort" }, "✔ En route vers ta dernière mort"));
+$("fav-maison-ici").addEventListener("click", () => actionFavori({ action: "maison" }, "✔ Maison enregistrée ici"));
+$("fav-enregistrer").addEventListener("click", () => {
+	const nom = $("fav-nom").value.trim();
+	if (!nom) { toast("Indique un nom pour le favori", false); return; }
+	actionFavori({ action: "enregistrer", nom }, "✔ Favori « " + nom + " » enregistré").then(() => { $("fav-nom").value = ""; });
+});
+// Distances à jour toutes les 5 s quand l'onglet est ouvert
+setInterval(() => { if (!$("p-favoris").hidden && dernierEtat) chargerFavoris(); }, 5000);
 
 // ===== Stop =====
 $("stop").addEventListener("click", () => action("/api/stop", {}, "■ Baritone arrêté"));

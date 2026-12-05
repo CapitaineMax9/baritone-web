@@ -92,8 +92,8 @@ public final class CommandBuilder {
 		CHERRY("Cerisier", "cherry_log", false),
 		PALE_OAK("Chêne pâle", "pale_oak_log", false),
 		POPLAR("Peuplier", "poplar_log", false),
-		CRIMSON("Carmin (Nether)", "crimson_stem", false),
-		WARPED("Biscornu (Nether)", "warped_stem", false);
+		CRIMSON("Carmin", "crimson_stem", false),
+		WARPED("Biscornu", "warped_stem", false);
 
 		public final String label;
 		public final String ids;

@@ -42,7 +42,10 @@ public class ControlScreen extends Screen {
 	private static final int MARGIN = 8;
 	private static final int MAX_CONTENT_WIDTH = 460;
 	private static final int TABS_Y = 53;
-	private static final int CONTENT_Y = 77;
+	private static final int TAB_HEIGHT = 18;
+	/** Deux lignes d'onglets (10 onglets ne tiennent pas sur une ligne). */
+	private static final int CONTENT_Y = TABS_Y + 2 * (TAB_HEIGHT + 2) + 4;
+	private static final int WAYPOINTS_PER_PAGE = 2;
 	private static final int BOX_HEIGHT = 16;
 	private static final int BUTTON_HEIGHT = 20;
 	private static final int MESSAGE_TICKS = 100; // 5 secondes
@@ -50,7 +53,7 @@ public class ControlScreen extends Screen {
 	/** Onglets, dans le même ordre que la page web. */
 	private enum Tab {
 		GOTO("Aller à"), MINE("Miner"), WOOD("Bûcheron"), FARM("Farm"), FOLLOW("Suivre"),
-		EXPLORE("Explorer"), BUILD("Construire"), SETTINGS("Réglages");
+		EXPLORE("Explorer"), BUILD("Construire"), FAVORITES("Favoris"), SETTINGS("Réglages");
 
 		final String label;
 
@@ -67,6 +70,7 @@ public class ControlScreen extends Screen {
 		final Map<String, String> fields = new HashMap<>();
 		final Set<Ore> ores = EnumSet.noneOf(Ore.class);
 		final Set<Wood> woods = EnumSet.noneOf(Wood.class);
+		int waypointPage = 0;
 
 		State() {
 			for (Ore ore : Ore.values()) {
@@ -128,6 +132,7 @@ public class ControlScreen extends Screen {
 			case FOLLOW -> initFollow();
 			case EXPLORE -> initExplore();
 			case BUILD -> initBuild();
+			case FAVORITES -> initFavorites();
 			case SETTINGS -> initSettings();
 		}
 
@@ -147,27 +152,37 @@ public class ControlScreen extends Screen {
 		updatePositionButtons();
 	}
 
-	/** Onglets sur une ligne, chacun aussi large que son texte (8 onglets à égalité seraient trop étroits). */
+	/** Onglets sur deux lignes ; sur chaque ligne, chaque onglet est aussi large que son texte. */
 	private void addTabs() {
 		Tab[] tabs = Tab.values();
+		int perRow = (tabs.length + 1) / 2;
+		for (int row = 0; row * perRow < tabs.length; row++) {
+			int from = row * perRow;
+			int to = Math.min(tabs.length, from + perRow);
+			addTabRow(tabs, from, to, TABS_Y + row * (TAB_HEIGHT + 2));
+		}
+	}
+
+	private void addTabRow(Tab[] tabs, int from, int to, int y) {
 		int gap = 2;
-		int[] natural = new int[tabs.length];
+		int count = to - from;
+		int[] natural = new int[count];
 		int totalNatural = 0;
-		for (int i = 0; i < tabs.length; i++) {
-			natural[i] = font.width(tabs[i].label) + 8;
+		for (int i = 0; i < count; i++) {
+			natural[i] = font.width(tabs[from + i].label) + 12;
 			totalNatural += natural[i];
 		}
-		int available = contentWidth - gap * (tabs.length - 1);
+		int available = contentWidth - gap * (count - 1);
 		int x = left;
-		for (int i = 0; i < tabs.length; i++) {
-			Tab tab = tabs[i];
+		for (int i = 0; i < count; i++) {
+			Tab tab = tabs[from + i];
 			// Dernier onglet : prend le reste, pour finir pile au bord du panneau
-			int w = i == tabs.length - 1 ? left + contentWidth - x : natural[i] * available / totalNatural;
+			int w = i == count - 1 ? left + contentWidth - x : natural[i] * available / totalNatural;
 			Button button = Button.builder(Component.literal(tab.label), b -> {
 						STATE.tab = tab;
 						rebuildWidgets();
 					})
-					.bounds(x, TABS_Y, w, 18).build();
+					.bounds(x, y, w, TAB_HEIGHT).build();
 			button.active = STATE.tab != tab; // l'onglet ouvert est grisé
 			addRenderableWidget(button);
 			x += w + gap;
@@ -244,7 +259,7 @@ public class ControlScreen extends Screen {
 
 	private void initWood() {
 		Wood[] woods = Wood.values();
-		int columns = 3; // 4 colonnes : « Biscornu (Nether) » dépassait du panneau
+		int columns = 4;
 		int colWidth = contentWidth / columns;
 		for (int i = 0; i < woods.length; i++) {
 			Wood wood = woods[i];
@@ -264,7 +279,7 @@ public class ControlScreen extends Screen {
 					})
 					.build());
 		}
-		int y = CONTENT_Y + 84; // 4 lignes de cases
+		int y = CONTENT_Y + 64;
 		field("wood.quantity", "Quantité (vide = sans limite)", left, y, 70, 6, "64");
 		actionButton("Couper", left + 80, y + 9, () -> CommandBuilder.chop(STATE.woods, STATE.get("wood.quantity")));
 	}
@@ -332,6 +347,94 @@ public class ControlScreen extends Screen {
 				STATE.get("build.x"), STATE.get("build.y"), STATE.get("build.z")));
 	}
 
+	/** Favoris : retours rapides, enregistrement, liste paginée avec « Aller » et « ✕ ». */
+	private void initFavorites() {
+		int y = CONTENT_Y;
+		addRenderableWidget(Button.builder(Component.literal("Rentrer à la maison"),
+				b -> runWaypoint(new Waypoints.Request(Waypoints.Action.RENTRER, null, null), "En route vers la maison"))
+				.bounds(left, y, 120, BUTTON_HEIGHT).build());
+		addRenderableWidget(Button.builder(Component.literal("Retour à ma mort"),
+				b -> runWaypoint(new Waypoints.Request(Waypoints.Action.RETOUR_MORT, null, null), "En route vers ta dernière mort"))
+				.bounds(left + 124, y, 110, BUTTON_HEIGHT).build());
+
+		List<Waypoints.Info> waypoints;
+		try {
+			waypoints = BaritoneBridge.readWaypoints();
+		} catch (Throwable t) {
+			BaritoneWebMod.LOGGER.error("Baritone Web : lecture des favoris impossible", t);
+			waypoints = List.of();
+		}
+		int pages = Math.max(1, (waypoints.size() + WAYPOINTS_PER_PAGE - 1) / WAYPOINTS_PER_PAGE);
+		STATE.waypointPage = Math.min(STATE.waypointPage, pages - 1);
+		Button previous = Button.builder(Component.literal("◀"), b -> {
+			STATE.waypointPage--;
+			rebuildWidgets();
+		}).bounds(left + contentWidth - 44, y, 20, BUTTON_HEIGHT).build();
+		previous.active = STATE.waypointPage > 0;
+		Button next = Button.builder(Component.literal("▶"), b -> {
+			STATE.waypointPage++;
+			rebuildWidgets();
+		}).bounds(left + contentWidth - 20, y, 20, BUTTON_HEIGHT).build();
+		next.active = STATE.waypointPage < pages - 1;
+		addRenderableWidget(previous);
+		addRenderableWidget(next);
+		if (waypoints.size() > WAYPOINTS_PER_PAGE) {
+			labels.add(new Label(left + contentWidth - 44 - 30, y + 6, (STATE.waypointPage + 1) + "/" + pages));
+		}
+
+		y += 24;
+		EditBox name = new EditBox(font, left, y + 2, 150, BOX_HEIGHT, Component.literal("Nom du favori"));
+		name.setMaxLength(Waypoints.MAX_NAME_LENGTH);
+		name.setValue(STATE.get("fav.name"));
+		name.setHint(Component.literal("Nom du favori").withStyle(ChatFormatting.DARK_GRAY));
+		name.setResponder(value -> STATE.fields.put("fav.name", value));
+		addRenderableWidget(name);
+		Button save = Button.builder(Component.literal("Enregistrer ici"), b -> {
+			String clean = Waypoints.cleanName(STATE.get("fav.name"));
+			if (clean == null) {
+				showMessage("Nom invalide : 1 à " + Waypoints.MAX_NAME_LENGTH + " lettres, chiffres, espaces, _ ' -", RED);
+				return;
+			}
+			STATE.fields.put("fav.name", "");
+			runWaypoint(new Waypoints.Request(Waypoints.Action.ENREGISTRER, clean, null), "Favori « " + clean + " » enregistré");
+		}).bounds(left + 154, y, 90, BUTTON_HEIGHT).build();
+		Button home = Button.builder(Component.literal("Maison ici"),
+				b -> runWaypoint(new Waypoints.Request(Waypoints.Action.MAISON_ICI, null, null), "Maison enregistrée ici"))
+				.bounds(left + 248, y, 70, BUTTON_HEIGHT).build();
+		positionButtons.add(save);
+		positionButtons.add(home);
+		addRenderableWidget(save);
+		addRenderableWidget(home);
+
+		y += 26;
+		if (waypoints.isEmpty()) {
+			labels.add(new Label(left, y + 4, "Aucun favori pour l'instant."));
+			return;
+		}
+		StatusReader.Snapshot s = StatusReader.snapshot();
+		int first = STATE.waypointPage * WAYPOINTS_PER_PAGE;
+		for (int i = first; i < Math.min(waypoints.size(), first + WAYPOINTS_PER_PAGE); i++) {
+			Waypoints.Info w = waypoints.get(i);
+			String text = (w.type() == Waypoints.Type.FAVORI ? w.displayName() : w.type().label)
+					+ "  X " + w.x() + " Y " + w.y() + " Z " + w.z()
+					+ "  (" + Math.round(Waypoints.distance(w, s.x(), s.y(), s.z())) + " blocs)";
+			labels.add(new Label(left, y + 5, font.plainSubstrByWidth(text, contentWidth - 84)));
+			addRenderableWidget(Button.builder(Component.literal("Aller"),
+					b -> runWaypoint(new Waypoints.Request(Waypoints.Action.ALLER, null, w.id()), "En route vers « " + w.displayName() + " »"))
+					.bounds(left + contentWidth - 78, y, 54, BUTTON_HEIGHT).build());
+			addRenderableWidget(Button.builder(Component.literal("✕"),
+					b -> runWaypoint(new Waypoints.Request(Waypoints.Action.SUPPRIMER, null, w.id()), "Favori supprimé"))
+					.bounds(left + contentWidth - 20, y, 20, BUTTON_HEIGHT)
+					.tooltip(Tooltip.create(Component.literal("Supprimer « " + w.displayName() + " »")))
+					.build());
+			y += 22;
+		}
+	}
+
+	private void runWaypoint(Waypoints.Request request, String okMessage) {
+		run(BaritoneBridge.waypointAction(request), okMessage);
+	}
+
 	private void initSettings() {
 		Map<String, Boolean> values;
 		try {
@@ -341,7 +444,8 @@ public class ControlScreen extends Screen {
 			labels.add(new Label(left, CONTENT_Y, "Réglages indisponibles (Baritone absent ?)"));
 			return;
 		}
-		int w = (contentWidth - 6) / 2;
+		int columns = 3;
+		int w = (contentWidth - 6 * (columns - 1)) / columns;
 		List<ToggleSettings.Entry> entries = ToggleSettings.ALL;
 		for (int i = 0; i < entries.size(); i++) {
 			ToggleSettings.Entry entry = entries.get(i);
@@ -349,8 +453,8 @@ public class ControlScreen extends Screen {
 			Component text = Component.literal(entry.shortLabel() + " : ")
 					.append(Component.literal(value ? "Oui" : "Non")
 							.withStyle(value ? ChatFormatting.GREEN : ChatFormatting.RED));
-			int x = left + (i % 2) * (w + 6);
-			int y = CONTENT_Y + (i / 2) * 24;
+			int x = left + (i % columns) * (w + 6);
+			int y = CONTENT_Y + (i / columns) * 24;
 			addRenderableWidget(Button.builder(text, b -> {
 						b.active = false;
 						run(BaritoneBridge.updateSettings(Map.of(entry.key(), !value)),
@@ -407,8 +511,8 @@ public class ControlScreen extends Screen {
 			} else {
 				showMessage(result.message(), RED);
 			}
-			if (STATE.tab == Tab.SETTINGS && minecraft.gui.screen() == this) {
-				rebuildWidgets(); // relit les réglages
+			if ((STATE.tab == Tab.SETTINGS || STATE.tab == Tab.FAVORITES) && minecraft.gui.screen() == this) {
+				rebuildWidgets(); // relit les réglages ou les favoris
 			}
 		}));
 	}
@@ -533,7 +637,7 @@ public class ControlScreen extends Screen {
 			case EXPLORE -> CommandBuilder.explore(STATE.get("explore.x"), STATE.get("explore.z"));
 			case BUILD -> CommandBuilder.build(STATE.get("build.file"), STATE.get("build.x"),
 					STATE.get("build.y"), STATE.get("build.z"));
-			case SETTINGS -> null;
+			case FAVORITES, SETTINGS -> null;
 		};
 		if (result == null) {
 			return;

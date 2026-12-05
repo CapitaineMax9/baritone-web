@@ -15,14 +15,14 @@ public final class ToggleSettings {
 	}
 
 	public static final List<Entry> ALL = List.of(
-			new Entry("allowBreak", "Casser des blocs", "Casser des blocs", true),
-			new Entry("allowPlace", "Poser des blocs", "Poser des blocs", true),
+			new Entry("allowBreak", "Casser des blocs", "Casser blocs", true),
+			new Entry("allowPlace", "Poser des blocs", "Poser blocs", true),
 			new Entry("legitMine", "Minage légitime (ne voit pas à travers les murs)", "Minage légitime", true),
 			new Entry("allowSprint", "Sprinter", "Sprinter", true),
 			new Entry("allowParkour", "Parkour (sauts entre blocs)", "Parkour", true),
-			new Entry("avoidance", "Contourner les monstres sur le trajet", "Contourner monstres", true),
+			new Entry("avoidance", "Contourner les monstres sur le trajet", "Contourner", true),
 			new Entry("defend", "Se défendre (monstres et créatures qui l'attaquent)", "Se défendre", false),
-			new Entry("autoEat", "Manger tout seul (faim à 7 cuisses ou moins)", "Manger tout seul", false));
+			new Entry("autoEat", "Manger tout seul (faim à 7 cuisses ou moins)", "Manger seul", false));
 
 	private ToggleSettings() {
 	}

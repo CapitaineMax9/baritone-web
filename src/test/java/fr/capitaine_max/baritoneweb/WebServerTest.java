@@ -58,7 +58,20 @@ class WebServerTest {
 			settings.putAll(changes);
 			return CompletableFuture.completedFuture(nextResult);
 		}
+
+		@Override
+		public CompletableFuture<String> waypoints() {
+			return CompletableFuture.completedFuture("{\"favoris\":[]}");
+		}
+
+		@Override
+		public CompletableFuture<ActionResult> waypointAction(Waypoints.Request request) {
+			waypointRequests.add(request);
+			return CompletableFuture.completedFuture(nextResult);
+		}
 	};
+	/** Demandes de favoris reçues par le faux jeu. */
+	private final List<Waypoints.Request> waypointRequests = new ArrayList<>();
 	/** Réglages du faux jeu. */
 	private final Map<String, Boolean> settings = new LinkedHashMap<>(Map.of("allowBreak", true));
 	// Sans proxy : le serveur de test écoute en local.
@@ -149,6 +162,27 @@ class WebServerTest {
 		assertTrue(r.body().contains("\"entrees\""));
 		assertEquals(400, get("/api/journal?depuis=abc").statusCode());
 		assertEquals(400, get("/api/journal?depuis=-1").statusCode());
+	}
+
+	@Test
+	void favoris() throws Exception {
+		assertEquals("{\"favoris\":[]}", get("/api/waypoints").body());
+		assertEquals(200, post("/api/waypoints", "{\"action\":\"enregistrer\",\"nom\":\" Mine  1 \"}").statusCode());
+		assertEquals(200, post("/api/waypoints", "{\"action\":\"aller\",\"id\":\"user:1:2:3:4\"}").statusCode());
+		assertEquals(200, post("/api/waypoints", "{\"action\":\"rentrer\"}").statusCode());
+		assertEquals(List.of(
+				new Waypoints.Request(Waypoints.Action.ENREGISTRER, "Mine 1", null),
+				new Waypoints.Request(Waypoints.Action.ALLER, null, "user:1:2:3:4"),
+				new Waypoints.Request(Waypoints.Action.RENTRER, null, null)), waypointRequests);
+	}
+
+	@Test
+	void favorisInvalides() throws Exception {
+		assertEquals(400, post("/api/waypoints", "{\"action\":\"formater\"}").statusCode());
+		assertEquals(400, post("/api/waypoints", "{\"action\":\"enregistrer\",\"nom\":\"<b>\"}").statusCode());
+		assertEquals(400, post("/api/waypoints", "{\"action\":\"enregistrer\"}").statusCode());
+		assertEquals(400, post("/api/waypoints", "{\"action\":\"supprimer\"}").statusCode());
+		assertTrue(waypointRequests.isEmpty());
 	}
 
 	@Test

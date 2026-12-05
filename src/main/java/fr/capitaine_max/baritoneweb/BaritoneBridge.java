@@ -4,6 +4,12 @@ import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.Settings;
 import baritone.api.behavior.IPathingBehavior;
+import baritone.api.cache.IWaypoint;
+import baritone.api.cache.IWaypointCollection;
+import baritone.api.cache.IWorldData;
+import baritone.api.cache.Waypoint;
+import baritone.api.pathing.goals.GoalBlock;
+import baritone.api.utils.BetterBlockPos;
 import baritone.api.pathing.goals.Goal;
 import baritone.api.process.IBaritoneProcess;
 import baritone.api.process.PathingCommand;
@@ -12,7 +18,9 @@ import baritone.api.utils.SettingsUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -192,6 +200,113 @@ public final class BaritoneBridge {
 			}
 			original.accept(message);
 		};
+	}
+
+	// ----- Favoris (waypoints de Baritone) -----
+
+	/** Favoris du monde actuel en JSON (voir {@link Waypoints#toJson}). */
+	public static CompletableFuture<String> waypointsJson() {
+		CompletableFuture<String> future = new CompletableFuture<>();
+		Minecraft client = Minecraft.getInstance();
+		client.execute(() -> {
+			try {
+				if (client.player == null || client.level == null) {
+					future.complete("{\"favoris\":[]}");
+					return;
+				}
+				future.complete(Waypoints.toJson(readWaypoints(), client.player.getX(), client.player.getY(), client.player.getZ()));
+			} catch (Throwable t) {
+				future.completeExceptionally(t);
+			}
+		});
+		return future;
+	}
+
+	/** Favoris triés (maison, favoris, lits, dernières morts). <b>Fil du jeu uniquement.</b> */
+	public static List<Waypoints.Info> readWaypoints() {
+		IWaypointCollection collection = waypointCollection(BaritoneAPI.getProvider().getPrimaryBaritone());
+		if (collection == null) {
+			return List.of();
+		}
+		List<Waypoints.Info> all = new ArrayList<>();
+		for (IWaypoint waypoint : collection.getAllWaypoints()) {
+			all.add(toInfo(waypoint));
+		}
+		return Waypoints.sorted(all);
+	}
+
+	/** Enregistre, rejoint ou supprime un favori (demande déjà vérifiée). */
+	public static CompletableFuture<ActionResult> waypointAction(Waypoints.Request request) {
+		return onGameThread(true, baritone -> {
+			IWaypointCollection collection = waypointCollection(baritone);
+			if (collection == null) {
+				return ActionResult.error("Favoris indisponibles : le monde n'est pas encore chargé");
+			}
+			switch (request.action()) {
+				case ENREGISTRER, MAISON_ICI -> {
+					boolean home = request.action() == Waypoints.Action.MAISON_ICI;
+					net.minecraft.core.BlockPos pos = Minecraft.getInstance().player.blockPosition();
+					String name = home ? "" : request.name();
+					collection.addWaypoint(new Waypoint(name, home ? IWaypoint.Tag.HOME : IWaypoint.Tag.USER,
+							new BetterBlockPos(pos.getX(), pos.getY(), pos.getZ())));
+					Journal.add(Journal.Type.INFO, (home ? "Maison enregistrée" : "Favori enregistré : " + name)
+							+ " (X " + pos.getX() + " Y " + pos.getY() + " Z " + pos.getZ() + ")");
+					return ActionResult.ok();
+				}
+				case ALLER -> {
+					IWaypoint waypoint = findWaypoint(collection, request.id());
+					return waypoint == null ? ActionResult.error("Favori introuvable (supprimé ?)") : goTo(baritone, waypoint);
+				}
+				case SUPPRIMER -> {
+					IWaypoint waypoint = findWaypoint(collection, request.id());
+					if (waypoint == null) {
+						return ActionResult.error("Favori introuvable (déjà supprimé ?)");
+					}
+					collection.removeWaypoint(waypoint);
+					Journal.add(Journal.Type.INFO, "Favori supprimé : " + toInfo(waypoint).displayName());
+					return ActionResult.ok();
+				}
+				case RENTRER -> {
+					IWaypoint home = collection.getMostRecentByTag(IWaypoint.Tag.HOME);
+					return home == null ? ActionResult.error("Pas encore de maison : utilise « Maison ici »") : goTo(baritone, home);
+				}
+				case RETOUR_MORT -> {
+					IWaypoint death = collection.getMostRecentByTag(IWaypoint.Tag.DEATH);
+					return death == null ? ActionResult.error("Aucune mort enregistrée") : goTo(baritone, death);
+				}
+				default -> {
+					return ActionResult.error("Action inconnue");
+				}
+			}
+		});
+	}
+
+	private static IWaypointCollection waypointCollection(IBaritone baritone) {
+		IWorldData world = baritone.getWorldProvider().getCurrentWorld();
+		return world == null ? null : world.getWaypoints();
+	}
+
+	private static Waypoints.Info toInfo(IWaypoint waypoint) {
+		BetterBlockPos pos = waypoint.getLocation();
+		return new Waypoints.Info(waypoint.getName(), Waypoints.Type.fromBaritoneTag(waypoint.getTag().getName()),
+				pos.x, pos.y, pos.z, waypoint.getCreationTimestamp());
+	}
+
+	private static IWaypoint findWaypoint(IWaypointCollection collection, String id) {
+		for (IWaypoint waypoint : collection.getAllWaypoints()) {
+			if (toInfo(waypoint).id().equals(id)) {
+				return waypoint;
+			}
+		}
+		return null;
+	}
+
+	private static ActionResult goTo(IBaritone baritone, IWaypoint waypoint) {
+		baritone.getCustomGoalProcess().setGoalAndPath(new GoalBlock(waypoint.getLocation()));
+		Waypoints.Info info = toInfo(waypoint);
+		Journal.add(Journal.Type.INFO, "En route vers « " + info.displayName() + " » (X " + info.x()
+				+ " Y " + info.y() + " Z " + info.z() + ")");
+		return ActionResult.ok();
 	}
 
 	/**

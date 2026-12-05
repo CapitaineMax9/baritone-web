@@ -64,6 +64,16 @@ public class WebServer {
 		/** Modifie des réglages (noms déjà vérifiés). */
 		CompletableFuture<ActionResult> updateSettings(Map<String, Boolean> changes);
 
+		/** Favoris du monde actuel (JSON, voir {@link Waypoints#toJson}). */
+		default CompletableFuture<String> waypoints() {
+			return CompletableFuture.failedFuture(new UnsupportedOperationException("Favoris indisponibles"));
+		}
+
+		/** Enregistre, rejoint ou supprime un favori (demande déjà vérifiée). */
+		default CompletableFuture<ActionResult> waypointAction(Waypoints.Request request) {
+			return CompletableFuture.completedFuture(ActionResult.error("Favoris indisponibles"));
+		}
+
 		/** Journal des événements après le numéro donné (JSON, voir {@link Journal#toJson(long)}). */
 		default String journalJson(long afterId) {
 			return Journal.instance().toJson(afterId);
@@ -113,6 +123,7 @@ public class WebServer {
 		created.createContext("/api/stop", guard(this::handleStop, true));
 		created.createContext("/api/settings", guard(this::handleSettings, true));
 		created.createContext("/api/journal", guard(this::handleJournal, true));
+		created.createContext("/api/waypoints", guard(this::handleWaypoints, true));
 
 		executor = Executors.newFixedThreadPool(2, runnable -> {
 			Thread thread = new Thread(runnable, "BaritoneWeb-HTTP");
@@ -257,6 +268,64 @@ public class WebServer {
 			}
 			sendResult(exchange, await(backend.stop()));
 		}
+	}
+
+	/**
+	 * GET : {"favoris":[...]}
+	 * POST {"action":"enregistrer","nom":"Mine"} | {"action":"maison"} | {"action":"aller","id":"..."}
+	 * | {"action":"supprimer","id":"..."} | {"action":"rentrer"} | {"action":"mort"}
+	 */
+	private void handleWaypoints(HttpExchange exchange) throws IOException {
+		try (exchange) {
+			String method = exchange.getRequestMethod();
+			if ("GET".equals(method)) {
+				try {
+					sendJson(exchange, 200, backend.waypoints().get(GAME_TIMEOUT_SECONDS, TimeUnit.SECONDS));
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					sendResult(exchange, ActionResult.error("Requête interrompue"));
+				} catch (TimeoutException e) {
+					sendResult(exchange, ActionResult.error("Minecraft ne répond pas (délai dépassé)"));
+				} catch (ExecutionException e) {
+					sendResult(exchange, ActionResult.error("Erreur : " + ActionResult.describe(e.getCause())));
+				}
+				return;
+			}
+			if (!"POST".equals(method)) {
+				sendText(exchange, 405, "Méthode non autorisée");
+				return;
+			}
+			JsonObject body = readJsonObject(exchange);
+			Waypoints.Action action = body == null ? null : Waypoints.Action.parse(stringField(body, "action"));
+			if (action == null) {
+				sendResult(exchange, ActionResult.error("Action inconnue : enregistrer, maison, aller, supprimer, rentrer ou mort"));
+				return;
+			}
+			String name = null;
+			String id = null;
+			if (action == Waypoints.Action.ENREGISTRER) {
+				name = Waypoints.cleanName(stringField(body, "nom"));
+				if (name == null) {
+					sendResult(exchange, ActionResult.error("Nom invalide : 1 à " + Waypoints.MAX_NAME_LENGTH
+							+ " lettres, chiffres, espaces, _ ' -"));
+					return;
+				}
+			}
+			if (action == Waypoints.Action.ALLER || action == Waypoints.Action.SUPPRIMER) {
+				id = stringField(body, "id");
+				if (id == null || id.length() > 100) {
+					sendResult(exchange, ActionResult.error("Favori manquant"));
+					return;
+				}
+			}
+			sendResult(exchange, await(backend.waypointAction(new Waypoints.Request(action, name, id))));
+		}
+	}
+
+	/** Valeur texte d'un champ JSON, ou {@code null}. */
+	private static String stringField(JsonObject body, String key) {
+		JsonElement value = body.get(key);
+		return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString() ? value.getAsString() : null;
 	}
 
 	/** GET /api/journal?depuis=<numéro> : événements plus récents que ce numéro (0 = tout). */

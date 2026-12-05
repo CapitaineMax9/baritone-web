@@ -157,6 +157,16 @@ public class BaritoneWebMod implements ClientModInitializer {
 			public CompletableFuture<ActionResult> updateSettings(Map<String, Boolean> changes) {
 				return BaritoneBridge.updateSettings(changes);
 			}
+
+			@Override
+			public CompletableFuture<String> waypoints() {
+				return BaritoneBridge.waypointsJson();
+			}
+
+			@Override
+			public CompletableFuture<ActionResult> waypointAction(Waypoints.Request request) {
+				return BaritoneBridge.waypointAction(request);
+			}
 		}, TOKEN);
 		try {
 			webServer.start();
