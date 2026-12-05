@@ -47,6 +47,7 @@ public class BaritoneWebMod implements ClientModInitializer {
 				"key.baritoneweb.open", InputConstants.KEY_B, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			SurvivalHelper.tick(client);
 			StatusReader.update(client);
 			while (openMenuKey.consumeClick()) {
 				if (client.player != null && client.gui.screen() == null) {
@@ -55,7 +56,10 @@ public class BaritoneWebMod implements ClientModInitializer {
 			}
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopWebServer());
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> showLinkInChat(client));
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			SurvivalHelper.onJoin(client);
+			showLinkInChat(client);
+		});
 		startWebServer();
 	}
 

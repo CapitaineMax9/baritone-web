@@ -348,6 +348,14 @@ public class WebServer {
 	 */
 	private static void sendResult(HttpExchange exchange, ActionResult result) throws IOException {
 		int code = result.success() ? 200 : (result.connected() ? 400 : 503);
+		if (result.success() && result.message() != null) {
+			// Réussi avec avertissement : {"ok":true,"avertissement":"..."}
+			JsonObject json = new JsonObject();
+			json.addProperty("ok", true);
+			json.addProperty("avertissement", result.message());
+			sendJson(exchange, code, json.toString());
+			return;
+		}
 		sendResult(exchange, code, result.success(), result.message());
 	}
 

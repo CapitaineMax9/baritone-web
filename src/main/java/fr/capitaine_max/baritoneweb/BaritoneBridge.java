@@ -6,6 +6,8 @@ import baritone.api.Settings;
 import baritone.api.behavior.IPathingBehavior;
 import baritone.api.pathing.goals.Goal;
 import baritone.api.process.IBaritoneProcess;
+import baritone.api.process.PathingCommand;
+import baritone.api.process.PathingCommandType;
 import baritone.api.utils.SettingsUtil;
 import net.minecraft.client.Minecraft;
 
@@ -61,9 +63,26 @@ public final class BaritoneBridge {
 	public static Map<String, Boolean> readSettingsNow() {
 		Map<String, Boolean> values = new LinkedHashMap<>();
 		for (ToggleSettings.Entry entry : ToggleSettings.ALL) {
-			values.put(entry.key(), toggle(entry.key()).value);
+			values.put(entry.key(), entry.baritone() ? toggle(entry.key()).value : modSetting(entry.key()));
 		}
 		return values;
+	}
+
+	/** Réglages du mod (pas de Baritone) : défense et repas automatiques. */
+	private static boolean modSetting(String key) {
+		return switch (key) {
+			case "defend" -> SurvivalHelper.SETTINGS.defend();
+			case "autoEat" -> SurvivalHelper.SETTINGS.autoEat();
+			default -> throw new IllegalArgumentException("Réglage inconnu : " + key);
+		};
+	}
+
+	private static void setModSetting(String key, boolean value) {
+		switch (key) {
+			case "defend" -> SurvivalHelper.SETTINGS.setDefend(value);
+			case "autoEat" -> SurvivalHelper.SETTINGS.setAutoEat(value);
+			default -> throw new IllegalArgumentException("Réglage inconnu : " + key);
+		}
 	}
 
 	/**
@@ -73,11 +92,26 @@ public final class BaritoneBridge {
 	public static CompletableFuture<ActionResult> updateSettings(Map<String, Boolean> changes) {
 		Map<String, Boolean> copy = new LinkedHashMap<>(changes);
 		return onGameThread(false, baritone -> {
+			boolean baritoneChanged = false;
+			String warning = null;
 			for (Map.Entry<String, Boolean> change : copy.entrySet()) {
-				toggle(change.getKey()).value = change.getValue();
+				ToggleSettings.Entry entry = ToggleSettings.find(change.getKey());
+				if (entry.baritone()) {
+					toggle(entry.key()).value = change.getValue();
+					baritoneChanged = true;
+				} else {
+					setModSetting(entry.key(), change.getValue());
+					if (entry.key().equals("defend") && change.getValue() && !Minecraft.getInstance().hasSingleplayerServer()
+							&& Minecraft.getInstance().player != null) {
+						warning = "Attention : sur un serveur, la défense automatique peut être vue comme de la triche"
+								+ " (risque de bannissement).";
+					}
+				}
 			}
-			SettingsUtil.save(BaritoneAPI.getSettings());
-			return ActionResult.ok();
+			if (baritoneChanged) {
+				SettingsUtil.save(BaritoneAPI.getSettings());
+			}
+			return warning == null ? ActionResult.ok() : ActionResult.okWithWarning(warning);
 		});
 	}
 
@@ -90,6 +124,7 @@ public final class BaritoneBridge {
 			case "legitMine" -> settings.legitMine;
 			case "allowSprint" -> settings.allowSprint;
 			case "allowParkour" -> settings.allowParkour;
+			case "avoidance" -> settings.avoidance;
 			default -> throw new IllegalArgumentException("Réglage inconnu : " + key);
 		};
 	}
@@ -100,7 +135,9 @@ public final class BaritoneBridge {
 	public static BaritoneState readState() {
 		IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
 		IPathingBehavior pathing = baritone.getPathingBehavior();
-		IBaritoneProcess process = baritone.getPathingControlManager().mostRecentInControl().orElse(null);
+		// Un processus qui vient de rendre la main (ex. fin d'un combat) s'appelle « INACTIVE » : on l'ignore
+		IBaritoneProcess process = baritone.getPathingControlManager().mostRecentInControl()
+				.filter(IBaritoneProcess::isActive).orElse(null);
 
 		// Objectif du trajet en cours (minage, suivi…). Pendant un « goto » dont le trajet
 		// n'est pas encore calculé, on prend l'objectif du « goto » (seulement s'il est en cours,
@@ -114,6 +151,54 @@ public final class BaritoneBridge {
 				pathing.isPathing() || process != null,
 				process == null ? null : BaritoneState.shortenProcess(process.displayName(), goalText),
 				goalText);
+	}
+
+	/**
+	 * Enregistre auprès de Baritone un processus prioritaire qui le met en pause pendant
+	 * un combat ou un repas ({@link SurvivalHelper}). À appeler sur le fil du jeu, dans un monde.
+	 * @return {@code true} si c'est fait
+	 */
+	public static boolean registerSurvivalPause() {
+		try {
+			BaritoneAPI.getProvider().getPrimaryBaritone().getPathingControlManager().registerProcess(new SurvivalPause());
+			return true;
+		} catch (Throwable t) {
+			BaritoneWebMod.LOGGER.error("Baritone Web : impossible d'enregistrer la pause de survie", t);
+			return false;
+		}
+	}
+
+	/** Met Baritone en pause tant que {@link SurvivalHelper} se bat ou mange ; il reprend ensuite tout seul. */
+	private static final class SurvivalPause implements IBaritoneProcess {
+		@Override
+		public boolean isActive() {
+			return SurvivalHelper.isBusy();
+		}
+
+		@Override
+		public PathingCommand onTick(boolean calcFailed, boolean isSafeToCancel) {
+			return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE);
+		}
+
+		@Override
+		public boolean isTemporary() {
+			return true;
+		}
+
+		@Override
+		public void onLostControl() {
+		}
+
+		@Override
+		public double priority() {
+			return 10; // au-dessus de tous les processus de Baritone (le plus haut est 5.1)
+		}
+
+		@Override
+		public String displayName0() {
+			String activity = SurvivalHelper.activity();
+			return activity != null ? activity : "Survie";
+		}
 	}
 
 	// ----- Outils -----

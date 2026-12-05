@@ -40,6 +40,10 @@ src/main/java/fr/capitaine_max/baritoneweb/
   ControlScreen.java    menu en jeu : état, onglets d'actions, réglages, Stop
   CommandBuilder.java   construit les commandes du menu (mêmes règles/messages que les constructeurs JS de la page)
   PhoneScreen.java      option Accès téléphone, QR code, bouton Nouveau code (ouvert par le bouton « Téléphone » du menu)
+  SurvivalRules.java    règles de survie sans le jeu : nourriture (meilleure, jamais nocive/précieuse), arme
+                        (épée > hache), mémoire des attaquants (10 s), réglages défense/repas
+  SurvivalHelper.java   survie en jeu à chaque tick : défense puis repas, Baritone mis en pause pendant ce temps
+  Journal.java          derniers événements (Baritone, défense, repas, fin…) pour la page, sans le jeu
   PhoneAccess.java      choix de l'IP Wi-Fi du PC (192.168 > 10 > 172.16-31, sans 169.254) et URL du QR code
 src/main/resources/
   fabric.mod.json       dépend de fabricloader, fabric-api et baritone
@@ -137,6 +141,29 @@ La liste des réglages de la page (`REGLAGES` dans `index.html`) doit rester ide
 - Les listes de minerais (`CommandBuilder.Ore`) et de réglages (`ToggleSettings`) sont vérifiées par des tests
   contre celles de `index.html`.
 Pas de navigateur intégré (MCEF écarté).
+
+## Survie (1.1)
+
+Baritone ne mange pas et ne se défend pas : c'est le mod qui le fait (`SurvivalHelper`, à chaque fin de tick).
+- **Pause de Baritone** : `BaritoneBridge.registerSurvivalPause()` enregistre un `IBaritoneProcess` de priorité 10
+  (> 5.1, le plus haut de Baritone) qui renvoie `REQUEST_PAUSE` tant que le mod se bat ou mange ; Baritone reprend
+  ensuite tout seul sa tâche. Pendant la pause, le « processus » affiché est « Défense (Zombie) » ou « Repas ».
+- **Défense** (réglage `defend`) : cibles à portée (`entityInteractionRange`, mesurée des yeux au **point le plus
+  proche** de la créature, pas à son centre : sinon les gros slimes frappent hors de portée), visibles. Cible =
+  `Enemy` sauf `NeutralMob` et `AbstractPiglin`, ou toute `Mob` qui nous a frappés il y a moins de 10 s
+  (`getLastDamageSource()` côté client). **Jamais un joueur.** Coup seulement si `getAttackStrengthScale(0.5) >= 0.95`,
+  via `gameMode.attack` + `swing(MAIN_HAND, ATTACK_ANIMATION)` : marche même avec le menu B ouvert.
+  Activée par défaut **en solo**, désactivée à chaque entrée sur **un serveur** ; l'activer sur un serveur renvoie
+  un avertissement (`{"ok":true,"avertissement":...}`) : risque d'être vu comme de la triche.
+- **Repas** (réglage `autoEat`, activé par défaut) : faim ≤ 14 (7 cuisses) -> meilleure nourriture de la **barre
+  d'objets** (nutrition + saturation), jamais chair putréfiée, œil d'araignée, patate empoisonnée, poisson-globe,
+  poulet cru, ragoût suspect, chorus, pommes dorées. `gameMode.useItem` + `keyUse.setDown(true)` jusqu'à la fin.
+  Sans nourriture dans la barre : un message dans le journal (au plus une fois par minute).
+- Après le combat/repas, l'objet tenu avant est remis en main (1 s plus tard).
+- Réglage Baritone `avoidance` (« Contourner les monstres sur le trajet ») exposé dans Réglages (désactivé par défaut).
+- Testé en vrai (03-05/12/2026) : zombie tué, gros slime découpé, pain mangé à 7 cuisses (chair putréfiée ignorée),
+  goto interrompu par un zombie puis repris jusqu'au bout.
+- Monde de test : `allowCommands` activé dans `run/saves/Test/level.dat` (nbtlib) pour `/give`, `/summon`, `/effect`.
 
 ## Accès téléphone (étape 8)
 

@@ -5,11 +5,16 @@ package fr.capitaine_max.baritoneweb;
  *
  * @param success   l'action a été acceptée
  * @param connected un monde était chargé (sinon : « Minecraft non connecté »)
- * @param message   message d'erreur en français, ou {@code null} si tout va bien
+ * @param message   message d'erreur en français (ou avertissement si {@code success}), ou {@code null}
  */
 public record ActionResult(boolean success, boolean connected, String message) {
 	public static ActionResult ok() {
 		return new ActionResult(true, true, null);
+	}
+
+	/** Réussi, avec un avertissement à afficher (ex. défense activée sur un serveur). */
+	public static ActionResult okWithWarning(String warning) {
+		return new ActionResult(true, true, warning);
 	}
 
 	public static ActionResult error(String message) {

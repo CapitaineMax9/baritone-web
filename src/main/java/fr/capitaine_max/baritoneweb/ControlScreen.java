@@ -400,7 +400,9 @@ public class ControlScreen extends Screen {
 	/** Lance une action Baritone et affiche son résultat. */
 	private void run(CompletableFuture<ActionResult> action, String okMessage) {
 		action.thenAccept(result -> minecraft.execute(() -> {
-			if (result.success()) {
+			if (result.success() && result.message() != null) {
+				showMessage("⚠ " + result.message(), YELLOW); // réussi, avec un avertissement
+			} else if (result.success()) {
 				showMessage("✔ " + okMessage, GREEN);
 			} else {
 				showMessage(result.message(), RED);

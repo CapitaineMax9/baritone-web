@@ -7,18 +7,33 @@ import java.util.List;
  * Sans dépendance au jeu : la correspondance avec Baritone est faite dans {@link BaritoneBridge}.
  */
 public final class ToggleSettings {
-	/** Un réglage : nom Baritone, libellé français (page web) et libellé court (boutons du menu en jeu). */
-	public record Entry(String key, String label, String shortLabel) {
+	/**
+	 * Un réglage : nom, libellé français (page web), libellé court (boutons du menu en jeu)
+	 * et origine ({@code baritone} = réglage de Baritone, sinon réglage du mod).
+	 */
+	public record Entry(String key, String label, String shortLabel, boolean baritone) {
 	}
 
 	public static final List<Entry> ALL = List.of(
-			new Entry("allowBreak", "Casser des blocs", "Casser des blocs"),
-			new Entry("allowPlace", "Poser des blocs", "Poser des blocs"),
-			new Entry("legitMine", "Minage légitime (ne voit pas à travers les murs)", "Minage légitime"),
-			new Entry("allowSprint", "Sprinter", "Sprinter"),
-			new Entry("allowParkour", "Parkour (sauts entre blocs)", "Parkour"));
+			new Entry("allowBreak", "Casser des blocs", "Casser des blocs", true),
+			new Entry("allowPlace", "Poser des blocs", "Poser des blocs", true),
+			new Entry("legitMine", "Minage légitime (ne voit pas à travers les murs)", "Minage légitime", true),
+			new Entry("allowSprint", "Sprinter", "Sprinter", true),
+			new Entry("allowParkour", "Parkour (sauts entre blocs)", "Parkour", true),
+			new Entry("avoidance", "Contourner les monstres sur le trajet", "Contourner monstres", true),
+			new Entry("defend", "Se défendre (monstres et créatures qui l'attaquent)", "Se défendre", false),
+			new Entry("autoEat", "Manger tout seul (faim à 7 cuisses ou moins)", "Manger tout seul", false));
 
 	private ToggleSettings() {
+	}
+
+	public static Entry find(String key) {
+		for (Entry entry : ALL) {
+			if (entry.key().equals(key)) {
+				return entry;
+			}
+		}
+		return null;
 	}
 
 	public static boolean isKnown(String key) {

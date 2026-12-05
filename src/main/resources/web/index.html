@@ -353,6 +353,7 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 .toast.visible { opacity: 1; }
 .toast.ok { color: var(--vert); }
 .toast.ko { color: var(--rouge); }
+.toast.avert { color: var(--jaune); }
 
 /* ===== Téléphone ===== */
 @media (max-width: 700px) {
@@ -621,7 +622,8 @@ async function action(chemin, corps, messageOk) {
 	let rep = {};
 	try { rep = await r.json(); } catch (e) { /* réponse non JSON */ }
 	if (r.ok && rep.ok) {
-		toast(messageOk, true);
+		if (rep.avertissement) toast("⚠ " + rep.avertissement, "avert");
+		else toast(messageOk, true);
 		return true;
 	}
 	toast(rep.erreur || ("Erreur " + r.status), false);
@@ -636,7 +638,7 @@ let toastMinuterie;
 function toast(texte, ok) {
 	const el = $("toast");
 	el.textContent = texte;
-	el.className = "toast visible " + (ok ? "ok" : "ko");
+	el.className = "toast visible " + (ok === "avert" ? "avert" : ok ? "ok" : "ko");
 	clearTimeout(toastMinuterie);
 	toastMinuterie = setTimeout(() => el.classList.remove("visible"), 3500);
 }
@@ -972,6 +974,9 @@ const REGLAGES = [
 	["legitMine", "Minage légitime (ne voit pas à travers les murs)"],
 	["allowSprint", "Sprinter"],
 	["allowParkour", "Parkour (sauts entre blocs)"],
+	["avoidance", "Contourner les monstres sur le trajet"],
+	["defend", "Se défendre (monstres et créatures qui l'attaquent)"],
+	["autoEat", "Manger tout seul (faim à 7 cuisses ou moins)"],
 ];
 const boutonsReglages = {};
 for (const [cle, libelle] of REGLAGES) {

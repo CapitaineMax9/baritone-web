@@ -121,6 +121,14 @@ class WebServerTest {
 	}
 
 	@Test
+	void reglageAvecAvertissement() throws Exception {
+		nextResult = ActionResult.okWithWarning("Attention : triche possible");
+		HttpResponse<String> r = post("/api/settings", "{\"defend\":true}");
+		assertEquals(200, r.statusCode());
+		assertEquals("{\"ok\":true,\"avertissement\":\"Attention : triche possible\"}", r.body());
+	}
+
+	@Test
 	void reglagesInvalidesRefuses() throws Exception {
 		assertEquals(400, post("/api/settings", "{\"toutCasser\":true}").statusCode());
 		assertEquals(400, post("/api/settings", "{\"allowBreak\":\"oui\"}").statusCode());
