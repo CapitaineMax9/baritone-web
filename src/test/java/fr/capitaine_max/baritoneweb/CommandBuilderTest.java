@@ -136,9 +136,9 @@ class CommandBuilderTest {
 		assertTrue(debut >= 0, constante + " absent de la page");
 		String bloc = page.substring(debut, page.indexOf("];", debut));
 		List<String> dansLaPage = new ArrayList<>();
-		Matcher m = Pattern.compile("nom: \"([^\"]+)\", ids: \"([^\"]+)\"").matcher(bloc);
+		Matcher m = Pattern.compile("nom: \"([^\"]+)\", en: \"([^\"]+)\", ids: \"([^\"]+)\"").matcher(bloc);
 		while (m.find()) {
-			dansLaPage.add(m.group(1) + "=" + m.group(2));
+			dansLaPage.add(m.group(1) + "/" + m.group(2) + "=" + m.group(3));
 		}
 		return dansLaPage;
 	}
@@ -146,7 +146,7 @@ class CommandBuilderTest {
 	/** Les bois du menu et ceux de la page doivent être les mêmes, dans le même ordre. */
 	@Test
 	void memesBoisQueLaPage() throws Exception {
-		List<String> attendus = Arrays.stream(Wood.values()).map(w -> w.fr + "=" + w.ids).toList();
+		List<String> attendus = Arrays.stream(Wood.values()).map(w -> w.fr + "/" + w.en + "=" + w.ids).toList();
 		assertEquals(attendus, listeDeLaPage(page(), "BOIS"));
 	}
 
@@ -157,11 +157,11 @@ class CommandBuilderTest {
 		int debut = page.indexOf("const MINERAIS = [");
 		String bloc = page.substring(debut, page.indexOf("];", debut));
 		List<String> dansLaPage = new ArrayList<>();
-		Matcher m = Pattern.compile("nom: \"([^\"]+)\", ids: \"([^\"]+)\"").matcher(bloc);
+		Matcher m = Pattern.compile("nom: \"([^\"]+)\", en: \"([^\"]+)\", ids: \"([^\"]+)\"").matcher(bloc);
 		while (m.find()) {
-			dansLaPage.add(m.group(1) + "=" + m.group(2));
+			dansLaPage.add(m.group(1) + "/" + m.group(2) + "=" + m.group(3));
 		}
-		List<String> attendus = Arrays.stream(Ore.values()).map(o -> o.fr + "=" + o.ids).toList();
+		List<String> attendus = Arrays.stream(Ore.values()).map(o -> o.fr + "/" + o.en + "=" + o.ids).toList();
 		assertEquals(attendus, dansLaPage);
 	}
 }

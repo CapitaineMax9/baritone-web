@@ -419,6 +419,9 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 .toast.ok { color: var(--vert); }
 .toast.ko { color: var(--rouge); }
 .toast.avert { color: var(--jaune); }
+/* Deux langues : la page montre la version qui correspond à <html lang> */
+html[lang="en"] .t-fr { display: none !important; }
+html:not([lang="en"]) .t-en { display: none !important; }
 
 /* ===== Téléphone ===== */
 @media (max-width: 700px) {
@@ -462,92 +465,92 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 		<div class="etat" aria-live="polite">
 			<div class="ligne etat-connexion"><span id="badge" class="badge attente">● Connexion…</span></div>
 			<div class="ligne pos-ligne" aria-label="Position"><span id="pos">—</span></div>
-			<div class="ligne"><span class="lib">Vie </span><span id="vie" class="coeurs">—</span></div>
-			<div class="ligne"><span class="lib">Faim </span><span id="faim" class="faim">—</span></div>
+			<div class="ligne"><span class="lib" data-en="Health ">Vie </span><span id="vie" class="coeurs">—</span></div>
+			<div class="ligne"><span class="lib" data-en="Food ">Faim </span><span id="faim" class="faim">—</span></div>
 			<div class="ligne large"><span class="lib">Baritone </span><span id="baritone" class="repos">—</span></div>
-			<div class="ligne large"><span class="lib">Objectif </span><span id="objectif" class="objectif">—</span></div>
-			<div class="ligne large"><span class="lib">Progression </span><span class="progres" aria-hidden="true"><span id="progres-barre"></span></span> <span id="temps">—</span></div>
-			<div class="ligne large"><span class="lib">Inventaire </span><span id="inventaire">—</span></div>
+			<div class="ligne large"><span class="lib" data-en="Goal ">Objectif </span><span id="objectif" class="objectif">—</span></div>
+			<div class="ligne large"><span class="lib" data-en="Progress ">Progression </span><span class="progres" aria-hidden="true"><span id="progres-barre"></span></span> <span id="temps">—</span></div>
+			<div class="ligne large"><span class="lib" data-en="Inventory ">Inventaire </span><span id="inventaire">—</span></div>
 		</div>
-		<button type="button" id="stop" class="btn btn-stop" title="Arrêter tout ce que fait Baritone">STOP</button>
+		<button type="button" id="stop" class="btn btn-stop" title="Arrêter tout ce que fait Baritone" data-en-title="Stop everything Baritone is doing">STOP</button>
 	</div>
 </header>
 
 <div class="alerte-cadre">
 	<div class="alerte" id="alerte" role="alert" hidden>
 		<p id="alerte-texte"></p>
-		<button type="button" class="btn" id="alerte-reessayer">Réessayer</button>
+		<button type="button" class="btn" id="alerte-reessayer" data-en="Retry">Réessayer</button>
 	</div>
 </div>
 
 <nav class="onglets" role="tablist" aria-label="Actions">
-	<button type="button" class="onglet" role="tab" data-onglet="aller" aria-selected="true">Aller à</button>
-	<button type="button" class="onglet" role="tab" data-onglet="miner" aria-selected="false">Miner</button>
-	<button type="button" class="onglet" role="tab" data-onglet="bucheron" aria-selected="false">Bûcheron</button>
+	<button type="button" class="onglet" role="tab" data-onglet="aller" aria-selected="true" data-en="Go to">Aller à</button>
+	<button type="button" class="onglet" role="tab" data-onglet="miner" aria-selected="false" data-en="Mine">Miner</button>
+	<button type="button" class="onglet" role="tab" data-onglet="bucheron" aria-selected="false" data-en="Lumberjack">Bûcheron</button>
 	<button type="button" class="onglet" role="tab" data-onglet="farm" aria-selected="false">Farm</button>
-	<button type="button" class="onglet" role="tab" data-onglet="suivre" aria-selected="false">Suivre</button>
-	<button type="button" class="onglet" role="tab" data-onglet="explorer" aria-selected="false">Explorer</button>
-	<button type="button" class="onglet" role="tab" data-onglet="construire" aria-selected="false">Construire</button>
-	<button type="button" class="onglet" role="tab" data-onglet="favoris" aria-selected="false">Favoris</button>
-	<button type="button" class="onglet" role="tab" data-onglet="commande" aria-selected="false">Commande</button>
-	<button type="button" class="onglet" role="tab" data-onglet="reglages" aria-selected="false">Réglages</button>
+	<button type="button" class="onglet" role="tab" data-onglet="suivre" aria-selected="false" data-en="Follow">Suivre</button>
+	<button type="button" class="onglet" role="tab" data-onglet="explorer" aria-selected="false" data-en="Explore">Explorer</button>
+	<button type="button" class="onglet" role="tab" data-onglet="construire" aria-selected="false" data-en="Build">Construire</button>
+	<button type="button" class="onglet" role="tab" data-onglet="favoris" aria-selected="false" data-en="Waypoints">Favoris</button>
+	<button type="button" class="onglet" role="tab" data-onglet="commande" aria-selected="false" data-en="Command">Commande</button>
+	<button type="button" class="onglet" role="tab" data-onglet="reglages" aria-selected="false" data-en="Settings">Réglages</button>
 </nav>
 
 <main>
 	<!-- ===== Aller à ===== -->
 	<section class="panneau" id="p-aller" role="tabpanel">
-		<h2>Aller à</h2>
-		<p class="aide" data-pour="xyz xz y elytres">Les coordonnées acceptent « ~ » comme dans Minecraft (ex. <code>~</code> ou <code>~-10</code>).</p>
-		<p class="aide" data-pour="surface">Remonte à la surface (ou au plus haut espace libre) : pratique pour sortir d'une grotte ou d'une mine.</p>
-		<p class="aide" data-pour="elytres">Vol automatique longue distance, prévu surtout pour le <b>Nether</b> (marche aussi ailleurs) :
+		<h2 data-en="Go to">Aller à</h2>
+		<p class="aide" data-pour="xyz xz y elytres"><span class="t-fr">Les coordonnées acceptent « ~ » comme dans Minecraft (ex. <code>~</code> ou <code>~-10</code>).</span><span class="t-en">Coordinates accept "~" like in Minecraft (e.g. <code>~</code> or <code>~-10</code>).</span></p>
+		<p class="aide" data-pour="surface" data-en="Goes up to the surface (or the highest open space): handy to get out of a cave or a mine.">Remonte à la surface (ou au plus haut espace libre) : pratique pour sortir d'une grotte ou d'une mine.</p>
+		<p class="aide" data-pour="elytres"><span class="t-fr">Vol automatique longue distance, prévu surtout pour le <b>Nether</b> (marche aussi ailleurs) :
 			élytres équipées et fusées dans l'inventaire. La première fois, Baritone affiche un avertissement dans le chat :
 			lis-le, puis accepte-le dans l'onglet Commande avec <code>set elytraTermsAccepted true</code>.
-			Dans le Nether, il vole mieux s'il connaît la graine du monde (<code>set elytraNetherSeed …</code>).</p>
+			Dans le Nether, il vole mieux s'il connaît la graine du monde (<code>set elytraNetherSeed …</code>).</span><span class="t-en">Automatic long-distance flight, mainly meant for the <b>Nether</b> (also works elsewhere): elytra equipped and fireworks in the inventory. The first time, Baritone shows a warning in the chat: read it, then accept it in the Command tab with <code>set elytraTermsAccepted true</code>. In the Nether, it flies better if it knows the world seed (<code>set elytraNetherSeed …</code>).</span></p>
 		<div class="modes" data-groupe="aller">
 			<button type="button" class="btn" data-mode="xyz" aria-pressed="true">X Y Z</button>
 			<button type="button" class="btn" data-mode="xz" aria-pressed="false">X Z</button>
-			<button type="button" class="btn" data-mode="y" aria-pressed="false">Hauteur Y</button>
-			<button type="button" class="btn" data-mode="bloc" aria-pressed="false">Un bloc</button>
+			<button type="button" class="btn" data-mode="y" aria-pressed="false" data-en="Height Y">Hauteur Y</button>
+			<button type="button" class="btn" data-mode="bloc" aria-pressed="false" data-en="A block">Un bloc</button>
 			<button type="button" class="btn" data-mode="surface" aria-pressed="false">Surface</button>
-			<button type="button" class="btn" data-mode="elytres" aria-pressed="false">Élytres</button>
+			<button type="button" class="btn" data-mode="elytres" aria-pressed="false" data-en="Elytra">Élytres</button>
 		</div>
 		<div class="champs">
 			<div class="champ" data-pour="xyz xz elytres"><label for="aller-x">X</label><input type="text" id="aller-x" inputmode="text" autocomplete="off" placeholder="100"></div>
 			<div class="champ" data-pour="xyz y"><label for="aller-y">Y</label><input type="text" id="aller-y" inputmode="text" autocomplete="off" placeholder="64"></div>
 			<div class="champ" data-pour="xyz xz elytres"><label for="aller-z">Z</label><input type="text" id="aller-z" inputmode="text" autocomplete="off" placeholder="-250"></div>
-			<div class="champ large" data-pour="bloc"><label for="aller-bloc">Bloc (le plus proche)</label><input type="text" id="aller-bloc" list="liste-blocs" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="crafting_table"></div>
+			<div class="champ large" data-pour="bloc"><label for="aller-bloc" data-en="Block (nearest)">Bloc (le plus proche)</label><input type="text" id="aller-bloc" list="liste-blocs" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="crafting_table"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn" id="aller-mapos" data-ma-position data-pour="xyz xz y">Ma position</button>
-			<button type="button" class="btn principal" id="aller-go">Y aller</button>
+			<button type="button" class="btn" id="aller-mapos" data-ma-position data-pour="xyz xz y" data-en="My position">Ma position</button>
+			<button type="button" class="btn principal" id="aller-go" data-en="Go">Y aller</button>
 		</div>
 		<div class="apercu" id="aller-apercu"></div>
 	</section>
 
 	<!-- ===== Miner ===== -->
 	<section class="panneau" id="p-miner" role="tabpanel" hidden>
-		<h2>Miner</h2>
-		<p class="aide">Coche les minerais à chercher (version normale et deepslate ensemble).</p>
+		<h2 data-en="Mine">Miner</h2>
+		<p class="aide" data-en="Tick the ores to look for (normal and deepslate versions together).">Coche les minerais à chercher (version normale et deepslate ensemble).</p>
 		<div class="minerais" id="minerais"></div>
 		<div class="champs">
-			<div class="champ"><label for="miner-qte">Quantité (vide = sans limite)</label><input type="text" id="miner-qte" inputmode="numeric" autocomplete="off" placeholder="64"></div>
+			<div class="champ"><label for="miner-qte" data-en="Amount (empty = no limit)">Quantité (vide = sans limite)</label><input type="text" id="miner-qte" inputmode="numeric" autocomplete="off" placeholder="64"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn principal" id="miner-go">Miner</button>
+			<button type="button" class="btn principal" id="miner-go" data-en="Mine">Miner</button>
 		</div>
 		<div class="apercu" id="miner-apercu"></div>
 	</section>
 
 	<!-- ===== Bûcheron ===== -->
 	<section class="panneau" id="p-bucheron" role="tabpanel" hidden>
-		<h2>Bûcheron</h2>
-		<p class="aide">Coche les bois à couper : Baritone va chercher les arbres et récolte les troncs (pratique avant d'aller miner).</p>
+		<h2 data-en="Lumberjack">Bûcheron</h2>
+		<p class="aide" data-en="Tick the woods to chop: Baritone finds the trees and harvests the logs (handy before going mining).">Coche les bois à couper : Baritone va chercher les arbres et récolte les troncs (pratique avant d'aller miner).</p>
 		<div class="minerais" id="bois"></div>
 		<div class="champs">
-			<div class="champ"><label for="bucheron-qte">Quantité (vide = sans limite)</label><input type="text" id="bucheron-qte" inputmode="numeric" autocomplete="off" placeholder="64"></div>
+			<div class="champ"><label for="bucheron-qte" data-en="Amount (empty = no limit)">Quantité (vide = sans limite)</label><input type="text" id="bucheron-qte" inputmode="numeric" autocomplete="off" placeholder="64"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn principal" id="bucheron-go">Couper</button>
+			<button type="button" class="btn principal" id="bucheron-go" data-en="Chop">Couper</button>
 		</div>
 		<div class="apercu" id="bucheron-apercu"></div>
 	</section>
@@ -555,64 +558,64 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 	<!-- ===== Farm ===== -->
 	<section class="panneau" id="p-farm" role="tabpanel" hidden>
 		<h2>Farm</h2>
-		<p class="aide">Récolte les cultures mûres et replante autour de toi.</p>
+		<p class="aide" data-en="Harvests ripe crops and replants around you.">Récolte les cultures mûres et replante autour de toi.</p>
 		<div class="champs">
-			<div class="champ"><label for="farm-rayon">Rayon en blocs (vide = partout)</label><input type="text" id="farm-rayon" inputmode="numeric" autocomplete="off" placeholder="30"></div>
+			<div class="champ"><label for="farm-rayon" data-en="Radius in blocks (empty = everywhere)">Rayon en blocs (vide = partout)</label><input type="text" id="farm-rayon" inputmode="numeric" autocomplete="off" placeholder="30"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn principal" id="farm-go">Farmer</button>
+			<button type="button" class="btn principal" id="farm-go" data-en="Farm">Farmer</button>
 		</div>
 		<div class="apercu" id="farm-apercu"></div>
 	</section>
 
 	<!-- ===== Suivre ===== -->
 	<section class="panneau" id="p-suivre" role="tabpanel" hidden>
-		<h2>Suivre</h2>
+		<h2 data-en="Follow">Suivre</h2>
 		<div class="modes" data-groupe="suivre">
-			<button type="button" class="btn" data-mode="joueur" aria-pressed="true">Un joueur</button>
-			<button type="button" class="btn" data-mode="joueurs" aria-pressed="false">Tous les joueurs</button>
-			<button type="button" class="btn" data-mode="entite" aria-pressed="false">Une entité</button>
-			<button type="button" class="btn" data-mode="entites" aria-pressed="false">Toutes les entités</button>
+			<button type="button" class="btn" data-mode="joueur" aria-pressed="true" data-en="A player">Un joueur</button>
+			<button type="button" class="btn" data-mode="joueurs" aria-pressed="false" data-en="All players">Tous les joueurs</button>
+			<button type="button" class="btn" data-mode="entite" aria-pressed="false" data-en="An entity">Une entité</button>
+			<button type="button" class="btn" data-mode="entites" aria-pressed="false" data-en="All entities">Toutes les entités</button>
 		</div>
 		<div class="champs">
-			<div class="champ large" data-pour="joueur"><label for="suivre-joueur">Pseudo(s), séparés par des espaces</label><input type="text" id="suivre-joueur" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Steve Alex"></div>
-			<div class="champ large" data-pour="entite"><label for="suivre-entite">Type(s) d'entité, séparés par des espaces</label><input type="text" id="suivre-entite" list="liste-entites" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="cow"></div>
+			<div class="champ large" data-pour="joueur"><label for="suivre-joueur" data-en="Player name(s), separated by spaces">Pseudo(s), séparés par des espaces</label><input type="text" id="suivre-joueur" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Steve Alex"></div>
+			<div class="champ large" data-pour="entite"><label for="suivre-entite" data-en="Entity type(s), separated by spaces">Type(s) d'entité, séparés par des espaces</label><input type="text" id="suivre-entite" list="liste-entites" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="cow"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn principal" id="suivre-go">Suivre</button>
+			<button type="button" class="btn principal" id="suivre-go" data-en="Follow">Suivre</button>
 		</div>
 		<div class="apercu" id="suivre-apercu"></div>
 	</section>
 
 	<!-- ===== Explorer ===== -->
 	<section class="panneau" id="p-explorer" role="tabpanel" hidden>
-		<h2>Explorer</h2>
+		<h2 data-en="Explore">Explorer</h2>
 		<div class="modes" data-groupe="explorer">
-			<button type="button" class="btn" data-mode="explorer" aria-pressed="true">Explorer</button>
+			<button type="button" class="btn" data-mode="explorer" aria-pressed="true" data-en="Explore">Explorer</button>
 			<button type="button" class="btn" data-mode="tunnel" aria-pressed="false">Tunnel</button>
 		</div>
-		<p class="aide" data-pour="explorer">Explore le monde au hasard pour charger de nouveaux chunks. X et Z sont facultatifs (point de départ).</p>
-		<p class="aide" data-pour="tunnel">Creuse tout droit, dans la direction où regarde ton personnage. Sans tailles : tunnel de 1×2 sans fin.</p>
+		<p class="aide" data-pour="explorer" data-en="Explores the world at random to load new chunks. X and Z are optional (starting point).">Explore le monde au hasard pour charger de nouveaux chunks. X et Z sont facultatifs (point de départ).</p>
+		<p class="aide" data-pour="tunnel" data-en="Digs straight ahead, in the direction your character is facing. Without sizes: endless 1×2 tunnel.">Creuse tout droit, dans la direction où regarde ton personnage. Sans tailles : tunnel de 1×2 sans fin.</p>
 		<div class="champs">
-			<div class="champ" data-pour="explorer"><label for="explorer-x">X (facultatif)</label><input type="text" id="explorer-x" autocomplete="off" placeholder="0"></div>
-			<div class="champ" data-pour="explorer"><label for="explorer-z">Z (facultatif)</label><input type="text" id="explorer-z" autocomplete="off" placeholder="0"></div>
-			<div class="champ" data-pour="tunnel"><label for="tunnel-h">Hauteur (2-64)</label><input type="text" id="tunnel-h" inputmode="numeric" autocomplete="off" placeholder="2"></div>
-			<div class="champ" data-pour="tunnel"><label for="tunnel-l">Largeur (1-32)</label><input type="text" id="tunnel-l" inputmode="numeric" autocomplete="off" placeholder="1"></div>
-			<div class="champ" data-pour="tunnel"><label for="tunnel-p">Longueur (1-1000)</label><input type="text" id="tunnel-p" inputmode="numeric" autocomplete="off" placeholder="50"></div>
+			<div class="champ" data-pour="explorer"><label for="explorer-x" data-en="X (optional)">X (facultatif)</label><input type="text" id="explorer-x" autocomplete="off" placeholder="0"></div>
+			<div class="champ" data-pour="explorer"><label for="explorer-z" data-en="Z (optional)">Z (facultatif)</label><input type="text" id="explorer-z" autocomplete="off" placeholder="0"></div>
+			<div class="champ" data-pour="tunnel"><label for="tunnel-h" data-en="Height (2-64)">Hauteur (2-64)</label><input type="text" id="tunnel-h" inputmode="numeric" autocomplete="off" placeholder="2"></div>
+			<div class="champ" data-pour="tunnel"><label for="tunnel-l" data-en="Width (1-32)">Largeur (1-32)</label><input type="text" id="tunnel-l" inputmode="numeric" autocomplete="off" placeholder="1"></div>
+			<div class="champ" data-pour="tunnel"><label for="tunnel-p" data-en="Length (1-1000)">Longueur (1-1000)</label><input type="text" id="tunnel-p" inputmode="numeric" autocomplete="off" placeholder="50"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn" id="explorer-mapos" data-ma-position data-pour="explorer">Ma position</button>
-			<button type="button" class="btn principal" id="explorer-go">Explorer</button>
+			<button type="button" class="btn" id="explorer-mapos" data-ma-position data-pour="explorer" data-en="My position">Ma position</button>
+			<button type="button" class="btn principal" id="explorer-go" data-en="Explore">Explorer</button>
 		</div>
 		<div class="apercu" id="explorer-apercu"></div>
 	</section>
 
 	<!-- ===== Construire ===== -->
 	<section class="panneau" id="p-construire" role="tabpanel" hidden>
-		<h2>Construire</h2>
-		<p class="aide">Construit un schéma du dossier <code>.minecraft/schematics</code>. Position facultative (sinon : ta position).</p>
+		<h2 data-en="Build">Construire</h2>
+		<p class="aide"><span class="t-fr">Construit un schéma du dossier <code>.minecraft/schematics</code>. Position facultative (sinon : ta position).</span><span class="t-en">Builds a schematic from the <code>.minecraft/schematics</code> folder. Position optional (otherwise: your position).</span></p>
 		<div class="champs">
-			<div class="champ large"><label for="construire-fichier">Fichier (sans espace)</label><input type="text" id="construire-fichier" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="maison"></div>
+			<div class="champ large"><label for="construire-fichier" data-en="File (no spaces)">Fichier (sans espace)</label><input type="text" id="construire-fichier" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="maison" data-en-placeholder="house"></div>
 		</div>
 		<div class="champs">
 			<div class="champ"><label for="construire-x">X</label><input type="text" id="construire-x" autocomplete="off" placeholder="100"></div>
@@ -620,59 +623,59 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 			<div class="champ"><label for="construire-z">Z</label><input type="text" id="construire-z" autocomplete="off" placeholder="-250"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn" id="construire-mapos" data-ma-position>Ma position</button>
-			<button type="button" class="btn principal" id="construire-go">Construire</button>
+			<button type="button" class="btn" id="construire-mapos" data-ma-position data-en="My position">Ma position</button>
+			<button type="button" class="btn principal" id="construire-go" data-en="Build">Construire</button>
 		</div>
 		<div class="apercu" id="construire-apercu"></div>
 	</section>
 
 	<!-- ===== Favoris (waypoints de Baritone) ===== -->
 	<section class="panneau" id="p-favoris" role="tabpanel" hidden>
-		<h2>Favoris</h2>
-		<p class="aide">Les lieux enregistrés dans Baritone pour ce monde (les mêmes qu'avec <code>#wp</code> dans le chat).</p>
+		<h2 data-en="Waypoints">Favoris</h2>
+		<p class="aide"><span class="t-fr">Les lieux enregistrés dans Baritone pour ce monde (les mêmes qu'avec <code>#wp</code> dans le chat).</span><span class="t-en">Places saved in Baritone for this world (the same as with <code>#wp</code> in the chat).</span></p>
 		<div class="actions">
-			<button type="button" class="btn principal" id="fav-rentrer">Rentrer à la maison</button>
-			<button type="button" class="btn" id="fav-mort">Retour à ma mort</button>
+			<button type="button" class="btn principal" id="fav-rentrer" data-en="Go home">Rentrer à la maison</button>
+			<button type="button" class="btn" id="fav-mort" data-en="Back to my death">Retour à ma mort</button>
 		</div>
 		<div class="champs" style="margin-top: 16px">
-			<div class="champ large"><label for="fav-nom">Nom du nouveau favori</label><input type="text" id="fav-nom" maxlength="32" autocomplete="off" placeholder="Mine de diamants"></div>
+			<div class="champ large"><label for="fav-nom" data-en="New waypoint name">Nom du nouveau favori</label><input type="text" id="fav-nom" maxlength="32" autocomplete="off" placeholder="Mine de diamants" data-en-placeholder="Diamond mine"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn" id="fav-enregistrer" data-ma-position>Enregistrer ma position</button>
-			<button type="button" class="btn" id="fav-maison-ici" data-ma-position>Maison ici</button>
+			<button type="button" class="btn" id="fav-enregistrer" data-ma-position data-en="Save my position">Enregistrer ma position</button>
+			<button type="button" class="btn" id="fav-maison-ici" data-ma-position data-en="Home here">Maison ici</button>
 		</div>
 		<ul class="favoris" id="fav-liste"></ul>
-		<p class="aide" id="fav-vide">Aucun favori pour l'instant.</p>
+		<p class="aide" id="fav-vide" data-en="No waypoints yet.">Aucun favori pour l'instant.</p>
 	</section>
 
 	<!-- ===== Commande libre ===== -->
 	<section class="panneau" id="p-commande" role="tabpanel" hidden>
-		<h2>Commande</h2>
-		<p class="aide">N'importe quelle commande Baritone, comme dans le chat (ex. <code>tunnel</code>, <code>wp list</code>, <code>set allowBreak false</code>).</p>
+		<h2 data-en="Command">Commande</h2>
+		<p class="aide"><span class="t-fr">N'importe quelle commande Baritone, comme dans le chat (ex. <code>tunnel</code>, <code>wp list</code>, <code>set allowBreak false</code>).</span><span class="t-en">Any Baritone command, like in the chat (e.g. <code>tunnel</code>, <code>wp list</code>, <code>set allowBreak false</code>).</span></p>
 		<div class="champs">
-			<div class="champ large"><label for="commande-texte">Commande (avec ou sans #)</label><input type="text" id="commande-texte" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="#mine 32 iron_ore"></div>
+			<div class="champ large"><label for="commande-texte" data-en="Command (with or without #)">Commande (avec ou sans #)</label><input type="text" id="commande-texte" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="#mine 32 iron_ore"></div>
 		</div>
 		<div class="actions">
-			<button type="button" class="btn principal" id="commande-go">Envoyer</button>
+			<button type="button" class="btn principal" id="commande-go" data-en="Send">Envoyer</button>
 		</div>
 		<div class="apercu" id="commande-apercu"></div>
-		<h2 style="margin-top: 18px; font-size: 15px">Dernières commandes</h2>
+		<h2 style="margin-top: 18px; font-size: 15px" data-en="Recent commands">Dernières commandes</h2>
 		<ul class="favoris" id="historique"></ul>
-		<p class="aide" id="historique-vide">Aucune commande envoyée avec Baritone Web depuis le lancement du jeu (celles tapées dans le chat n'y sont pas).</p>
+		<p class="aide" id="historique-vide" data-en="No command sent with Baritone Web since the game started (commands typed in the chat are not listed).">Aucune commande envoyée avec Baritone Web depuis le lancement du jeu (celles tapées dans le chat n'y sont pas).</p>
 	</section>
 
 	<!-- ===== Réglages ===== -->
 	<section class="panneau" id="p-reglages" role="tabpanel" hidden>
-		<h2>Réglages</h2>
-		<p class="aide">Appuie sur un réglage pour passer de Oui à Non. Ils sont sauvegardés comme avec <code>#set</code>.</p>
-		<p class="aide">Icône sur l'écran d'accueil : active « Garder le même code », puis ajoute la page
-			(iPhone, Safari : <b>Partager → Sur l'écran d'accueil</b> ; Android, Chrome : <b>⋮ → Ajouter à l'écran d'accueil</b>).</p>
+		<h2 data-en="Settings">Réglages</h2>
+		<p class="aide"><span class="t-fr">Appuie sur un réglage pour passer de Oui à Non. Ils sont sauvegardés comme avec <code>#set</code>.</span><span class="t-en">Tap a setting to switch between Yes and No. They are saved like with <code>#set</code>.</span></p>
+		<p class="aide"><span class="t-fr">Icône sur l'écran d'accueil : active « Garder le même code », puis ajoute la page
+			(iPhone, Safari : <b>Partager → Sur l'écran d'accueil</b> ; Android, Chrome : <b>⋮ → Ajouter à l'écran d'accueil</b>).</span><span class="t-en">Home screen icon: turn on "Keep the same access code", then add the page (iPhone, Safari: <b>Share → Add to Home Screen</b>; Android, Chrome: <b>⋮ → Add to Home screen</b>).</span></p>
 		<div class="reglages" id="reglages"></div>
 	</section>
 	<!-- ===== Journal (toujours visible) ===== -->
 	<section class="panneau journal-panneau" id="journal" aria-live="polite">
-		<h2>Journal</h2>
-		<p class="aide" id="journal-vide">Aucun événement pour l'instant : les messages de Baritone, les combats, les repas et la fin des tâches s'afficheront ici.</p>
+		<h2 data-en="Log">Journal</h2>
+		<p class="aide" id="journal-vide" data-en="No events yet: Baritone&#x27;s messages, fights, meals and finished tasks will show up here.">Aucun événement pour l'instant : les messages de Baritone, les combats, les repas et la fin des tâches s'afficheront ici.</p>
 		<ol class="journal" id="journal-liste"></ol>
 	</section>
 </main>
@@ -696,6 +699,43 @@ input[type="text"]:disabled { color: var(--gris-fonce); border-color: #444; }
 
 <script>
 "use strict";
+
+// ===== Langue : celle du jeu (envoyée par /api/status), retenue pour la prochaine ouverture ;
+// avant la toute première connexion, celle du navigateur =====
+let langue = (navigator.language || "fr").toLowerCase().startsWith("fr") ? "fr" : "en";
+try {
+	const retenue = localStorage.getItem("baritoneweb-langue");
+	if (retenue === "fr" || retenue === "en") langue = retenue;
+} catch (e) { /* stockage indisponible : langue du navigateur */ }
+/** Le texte dans la langue de la page. */
+function tr(fr, en) {
+	return langue === "en" ? en : fr;
+}
+const aRetraduire = []; // fonctions à relancer quand la langue change (listes construites en JS)
+
+/** Passe la page en « fr » ou « en » (textes fixes data-en, paragraphes .t-fr/.t-en, listes). */
+function appliquerLangue(l, forcer) {
+	if (l !== "fr" && l !== "en") return;
+	if (!forcer) {
+		// langue venue du jeu : retenue pour la prochaine ouverture de la page
+		try { localStorage.setItem("baritoneweb-langue", l); } catch (e) { /* sans importance */ }
+	}
+	if (l === langue && !forcer) return;
+	langue = l;
+	document.documentElement.lang = l;
+	document.querySelectorAll("[data-en]").forEach((el) => {
+		if (el.dataset.fr === undefined) el.dataset.fr = el.textContent;
+		el.textContent = l === "en" ? el.dataset.en : el.dataset.fr;
+	});
+	for (const attr of ["placeholder", "title"]) {
+		document.querySelectorAll("[data-en-" + attr + "]").forEach((el) => {
+			const cle = "fr" + attr[0].toUpperCase() + attr.slice(1);
+			if (el.dataset[cle] === undefined) el.dataset[cle] = el.getAttribute(attr) || "";
+			el.setAttribute(attr, l === "en" ? el.getAttribute("data-en-" + attr) : el.dataset[cle]);
+		});
+	}
+	aRetraduire.forEach((f) => f());
+}
 
 // ===== Jeton d'accès : lu dans ?t=, puis gardé pour l'onglet =====
 const jeton = (() => {
@@ -737,19 +777,19 @@ async function action(chemin, corps, messageOk) {
 	try {
 		r = await api(chemin, corps);
 	} catch (e) {
-		toast("Minecraft non connecté", false);
+		toast(tr("Minecraft non connecté", "Minecraft not connected"), false);
 		return false;
 	}
 	if (r.status === 401) {
-		toast("Code d'accès invalide : rouvre le lien du chat ou rescanne le QR code", false);
+		toast(tr("Code d'accès invalide : rouvre le lien du chat ou rescanne le QR code", "Invalid access code: reopen the chat link or scan the QR code again"), false);
 		return false;
 	}
 	if (r.status === 403) {
-		toast("Adresse refusée : utilise 127.0.0.1, localhost ou l'IP locale du PC", false);
+		toast(tr("Adresse refusée : utilise 127.0.0.1, localhost ou l'IP locale du PC", "Address refused: use 127.0.0.1, localhost or the PC's local IP"), false);
 		return false;
 	}
 	if (r.status === 429) {
-		toast("Trop d'essais avec un mauvais code : réessaie dans une minute", false);
+		toast(tr("Trop d'essais avec un mauvais code : réessaie dans une minute", "Too many attempts with a wrong code: try again in a minute"), false);
 		return false;
 	}
 	let rep = {};
@@ -759,12 +799,12 @@ async function action(chemin, corps, messageOk) {
 		else toast(messageOk, true);
 		return true;
 	}
-	toast(rep.erreur || ("Erreur " + r.status), false);
+	toast(rep.erreur || (tr("Erreur ", "Error ") + r.status), false);
 	return false;
 }
 
 async function envoyerCommande(cmd) {
-	const ok = await action("/api/command", { cmd }, "✔ Envoyé : #" + cmd);
+	const ok = await action("/api/command", { cmd }, tr("✔ Envoyé : #", "✔ Sent: #") + cmd);
 	if (!$("p-commande").hidden) chargerHistorique();
 	return ok;
 }
@@ -823,10 +863,10 @@ function afficherEtat(e, texteBadge, classeBadge) {
 		barre($("vie"), e.vie, "♥", "coeur");
 		barre($("faim"), e.faim, "◆", "cuisse");
 		if (e.actif) {
-			$("baritone").textContent = "Actif" + (e.processus ? " — " + e.processus : "");
+			$("baritone").textContent = tr("Actif", "Active") + (e.processus ? " — " + e.processus : "");
 			$("baritone").className = "actif";
 		} else {
-			$("baritone").textContent = "Au repos";
+			$("baritone").textContent = tr("Au repos", "Idle");
 			$("baritone").className = "repos";
 		}
 		$("objectif").textContent = e.objectif || "—";
@@ -840,17 +880,17 @@ function afficherEtat(e, texteBadge, classeBadge) {
 		// Inventaire
 		if (typeof e.placesLibres === "number") {
 			const plein = e.placesLibres === 0;
-			$("inventaire").textContent = plein ? "Plein !" : e.placesLibres + "/" + e.placesTotal + " places libres";
+			$("inventaire").textContent = plein ? tr("Plein !", "Full!") : e.placesLibres + "/" + e.placesTotal + tr(" places libres", " free slots");
 			$("inventaire").className = plein ? "plein" : "";
 		}
 	}
 	document.querySelectorAll("[data-ma-position]").forEach((b) => { b.disabled = !enJeu; });
 }
 
-const MESSAGE_SANS_CODE = "Pas de code d'accès : ouvre le lien affiché dans le chat du jeu "
-	+ "(ou scanne le QR code du menu Accès téléphone).";
-const MESSAGE_CODE_FAUX = "Code d'accès refusé : il change à chaque lancement du jeu et avec « Nouveau code ». "
-	+ "Rouvre le lien du chat ou rescanne le QR code.";
+const messageSansCode = () => tr("Pas de code d'accès : ouvre le lien affiché dans le chat du jeu ", "No access code: open the link shown in the game chat ")
+	+ tr("(ou scanne le QR code du menu Accès téléphone).", "(or scan the QR code in the Phone access menu).");
+const messageCodeFaux = () => tr("Code d'accès refusé : il change à chaque lancement du jeu et avec « Nouveau code ». ", "Access code refused: it changes at each game launch and with \"New code\". ")
+	+ tr("Rouvre le lien du chat ou rescanne le QR code.", "Reopen the chat link or scan the QR code again.");
 
 /** Affiche (ou cache, si texte vide) le message important sous l'en-tête. */
 function alerte(texte) {
@@ -875,46 +915,47 @@ function duree(secondes) {
 async function rafraichir() {
 	if (!jeton) {
 		// Sans code, inutile d'interroger le mod
-		afficherEtat(null, "Pas de code d'accès", "ko");
-		alerte(MESSAGE_SANS_CODE);
+		afficherEtat(null, tr("Pas de code d'accès", "No access code"), "ko");
+		alerte(messageSansCode());
 		return;
 	}
 	try {
 		const r = await api("/api/status");
 		if (r.status === 401) {
 			// On arrête d'interroger : sinon 10 refus = blocage d'une minute
-			afficherEtat(null, "Code d'accès invalide", "ko");
-			alerte(MESSAGE_CODE_FAUX);
+			afficherEtat(null, tr("Code d'accès invalide", "Invalid access code"), "ko");
+			alerte(messageCodeFaux());
 			return;
 		}
 		if (r.status === 429) {
-			afficherEtat(null, "Bloqué 1 minute (trop de codes faux)", "ko");
-			alerte("Trop de codes faux depuis cet appareil : nouvel essai automatique dans une minute.");
+			afficherEtat(null, tr("Bloqué 1 minute (trop de codes faux)", "Blocked for 1 minute (too many wrong codes)"), "ko");
+			alerte(tr("Trop de codes faux depuis cet appareil : nouvel essai automatique dans une minute.", "Too many wrong codes from this device: automatic retry in a minute."));
 			prochainRafraichissement(61000);
 			return;
 		}
 		if (r.status === 403) {
-			afficherEtat(null, "Adresse refusée", "ko");
-			alerte("Adresse refusée : ouvre la page avec 127.0.0.1, localhost ou l'IP locale du PC.");
+			afficherEtat(null, tr("Adresse refusée", "Address refused"), "ko");
+			alerte(tr("Adresse refusée : ouvre la page avec 127.0.0.1, localhost ou l'IP locale du PC.", "Address refused: open the page with 127.0.0.1, localhost or the PC's local IP."));
 			return;
 		}
 		alerte("");
 		if (!r.ok) {
-			afficherEtat(null, "Minecraft non connecté", "ko");
+			afficherEtat(null, tr("Minecraft non connecté", "Minecraft not connected"), "ko");
 		} else {
 			const e = await r.json();
-			if (e.connecte) afficherEtat(e, "Connecté", "ok");
-			else afficherEtat(e, "Pas en partie", "attente");
+			appliquerLangue(e.langue);
+			if (e.connecte) afficherEtat(e, tr("Connecté", "Connected"), "ok");
+			else afficherEtat(e, tr("Pas en partie", "Not in a world"), "attente");
 		}
 	} catch (err) {
-		afficherEtat(null, "Minecraft non connecté", "ko");
+		afficherEtat(null, tr("Minecraft non connecté", "Minecraft not connected"), "ko");
 	}
 	prochainRafraichissement(500);
 }
 
 $("alerte-reessayer").addEventListener("click", () => {
 	alerte("");
-	badge("Connexion…", "attente");
+	badge(tr("Connexion…", "Connecting…"), "attente");
 	prochainRafraichissement(0);
 	rafraichirJournal();
 });
@@ -947,23 +988,23 @@ const constructeurs = {
 		if (mode === "surface") return { cmd: "surface" };
 		if (mode === "elytres") {
 			const x = val("aller-x"), z = val("aller-z");
-			if (!x || !z) return { erreur: "Indique X et Z de la destination" };
-			if (!estCoord(x) || !estCoord(z)) return { erreur: "X et Z doivent être des nombres entiers ou ~" };
+			if (!x || !z) return { erreur: tr("Indique X et Z de la destination", "Enter the destination X and Z") };
+			if (!estCoord(x) || !estCoord(z)) return { erreur: tr("X et Z doivent être des nombres entiers ou ~", "X and Z must be whole numbers or ~") };
 			// L'objectif d'abord, puis le vol (Baritone vole vers l'objectif en cours)
 			return { cmds: ["goal " + x + " " + z, "elytra"] };
 		}
 		if (mode === "bloc") {
 			const b = val("aller-bloc").toLowerCase();
-			if (!b) return { erreur: "Indique un bloc (ex. crafting_table)" };
-			if (!estNom(b)) return { erreur: "Nom de bloc invalide (lettres minuscules, chiffres, _ )" };
+			if (!b) return { erreur: tr("Indique un bloc (ex. crafting_table)", "Enter a block (e.g. crafting_table)") };
+			if (!estNom(b)) return { erreur: tr("Nom de bloc invalide (lettres minuscules, chiffres, _ )", "Invalid block name (lowercase letters, digits, _ )") };
 			return { cmd: "goto " + b };
 		}
 		const noms = { xyz: ["x", "y", "z"], xz: ["x", "z"], y: ["y"] }[mode];
 		const valeurs = [];
 		for (const n of noms) {
 			const v = val("aller-" + n);
-			if (!v) return { erreur: "Indique " + noms.map((m) => m.toUpperCase()).join(", ") };
-			if (!estCoord(v)) return { erreur: n.toUpperCase() + " doit être un nombre entier ou ~" };
+			if (!v) return { erreur: tr("Indique ", "Enter ") + noms.map((m) => m.toUpperCase()).join(", ") };
+			if (!estCoord(v)) return { erreur: n.toUpperCase() + tr(" doit être un nombre entier ou ~", " must be a whole number or ~") };
 			valeurs.push(v);
 		}
 		return { cmd: "goto " + valeurs.join(" ") };
@@ -971,29 +1012,29 @@ const constructeurs = {
 	miner() {
 		const ids = [];
 		document.querySelectorAll("#minerais input:checked").forEach((c) => ids.push(...c.value.split(" ")));
-		if (ids.length === 0) return { erreur: "Coche au moins un minerai" };
+		if (ids.length === 0) return { erreur: tr("Coche au moins un minerai", "Tick at least one ore") };
 		const q = val("miner-qte");
-		if (q && !estEntierPositif(q)) return { erreur: "La quantité doit être un nombre entier positif" };
+		if (q && !estEntierPositif(q)) return { erreur: tr("La quantité doit être un nombre entier positif", "The amount must be a positive whole number") };
 		return { cmd: "mine " + (q && q !== "0" ? q + " " : "") + ids.join(" ") };
 	},
 	bucheron() {
 		const ids = [];
 		document.querySelectorAll("#bois input:checked").forEach((c) => ids.push(...c.value.split(" ")));
-		if (ids.length === 0) return { erreur: "Coche au moins un bois" };
+		if (ids.length === 0) return { erreur: tr("Coche au moins un bois", "Tick at least one wood") };
 		const q = val("bucheron-qte");
-		if (q && !estEntierPositif(q)) return { erreur: "La quantité doit être un nombre entier positif" };
+		if (q && !estEntierPositif(q)) return { erreur: tr("La quantité doit être un nombre entier positif", "The amount must be a positive whole number") };
 		return { cmd: "mine " + (q && q !== "0" ? q + " " : "") + ids.join(" ") };
 	},
 	commande() {
 		let c = val("commande-texte");
 		if (c.startsWith("#")) c = c.slice(1).trim();
-		if (!c) return { erreur: "Tape une commande Baritone (ex. mine diamond_ore)" };
-		if (c.length > 256 || /[\u0000-\u001f\u007f]/.test(c)) return { erreur: "Commande trop longue (256 caractères max) ou avec des caractères interdits" };
+		if (!c) return { erreur: tr("Tape une commande Baritone (ex. mine diamond_ore)", "Type a Baritone command (e.g. mine diamond_ore)") };
+		if (c.length > 256 || /[\u0000-\u001f\u007f]/.test(c)) return { erreur: tr("Commande trop longue (256 caractères max) ou avec des caractères interdits", "Command too long (256 characters max) or with forbidden characters") };
 		return { cmd: c };
 	},
 	farm() {
 		const r = val("farm-rayon");
-		if (r && !estEntierPositif(r)) return { erreur: "Le rayon doit être un nombre entier positif" };
+		if (r && !estEntierPositif(r)) return { erreur: tr("Le rayon doit être un nombre entier positif", "The radius must be a positive whole number") };
 		return { cmd: "farm" + (r && r !== "0" ? " " + r : "") };
 	},
 	suivre() {
@@ -1002,13 +1043,13 @@ const constructeurs = {
 		if (mode === "entites") return { cmd: "follow entities" };
 		if (mode === "joueur") {
 			const p = mots(val("suivre-joueur"));
-			if (p.length === 0) return { erreur: "Indique au moins un pseudo" };
-			if (!p.every(estPseudo)) return { erreur: "Pseudo invalide (1 à 16 lettres, chiffres ou _)" };
+			if (p.length === 0) return { erreur: tr("Indique au moins un pseudo", "Enter at least one player name") };
+			if (!p.every(estPseudo)) return { erreur: tr("Pseudo invalide (1 à 16 lettres, chiffres ou _)", "Invalid player name (1 to 16 letters, digits or _)") };
 			return { cmd: "follow player " + p.join(" ") };
 		}
 		const e = mots(val("suivre-entite").toLowerCase());
-		if (e.length === 0) return { erreur: "Indique au moins un type d'entité (ex. cow)" };
-		if (!e.every(estNom)) return { erreur: "Type d'entité invalide (lettres minuscules, chiffres, _ )" };
+		if (e.length === 0) return { erreur: tr("Indique au moins un type d'entité (ex. cow)", "Enter at least one entity type (e.g. cow)") };
+		if (!e.every(estNom)) return { erreur: tr("Type d'entité invalide (lettres minuscules, chiffres, _ )", "Invalid entity type (lowercase letters, digits, _ )") };
 		return { cmd: "follow entity " + e.join(" ") };
 	},
 	explorer() {
@@ -1016,27 +1057,27 @@ const constructeurs = {
 			const t = ["tunnel-h", "tunnel-l", "tunnel-p"].map(val);
 			const remplis = t.filter(Boolean).length;
 			if (remplis === 0) return { cmd: "tunnel" };
-			if (remplis !== 3) return { erreur: "Indique hauteur, largeur et longueur, ou aucune des trois" };
-			if (!t.every(estEntierPositif)) return { erreur: "Les tailles doivent être des nombres entiers positifs" };
+			if (remplis !== 3) return { erreur: tr("Indique hauteur, largeur et longueur, ou aucune des trois", "Enter height, width and length, or none of them") };
+			if (!t.every(estEntierPositif)) return { erreur: tr("Les tailles doivent être des nombres entiers positifs", "Sizes must be positive whole numbers") };
 			const [h, l, p] = t.map(Number);
-			if (h < 2 || h > 64 || l < 1 || l > 32 || p < 1 || p > 1000) return { erreur: "Hauteur 2 à 64, largeur 1 à 32, longueur 1 à 1000" };
+			if (h < 2 || h > 64 || l < 1 || l > 32 || p < 1 || p > 1000) return { erreur: tr("Hauteur 2 à 64, largeur 1 à 32, longueur 1 à 1000", "Height 2 to 64, width 1 to 32, length 1 to 1000") };
 			return { cmd: "tunnel " + h + " " + l + " " + p };
 		}
 		const x = val("explorer-x"), z = val("explorer-z");
 		if (!x && !z) return { cmd: "explore" };
-		if (!x || !z) return { erreur: "Indique X et Z, ou aucun des deux" };
-		if (!estCoord(x) || !estCoord(z)) return { erreur: "X et Z doivent être des nombres entiers ou ~" };
+		if (!x || !z) return { erreur: tr("Indique X et Z, ou aucun des deux", "Enter both X and Z, or neither") };
+		if (!estCoord(x) || !estCoord(z)) return { erreur: tr("X et Z doivent être des nombres entiers ou ~", "X and Z must be whole numbers or ~") };
 		return { cmd: "explore " + x + " " + z };
 	},
 	construire() {
 		const f = val("construire-fichier");
-		if (!f) return { erreur: "Indique le nom du fichier" };
-		if (/\s/.test(f) || f.length > 100) return { erreur: "Nom de fichier sans espace (100 caractères max)" };
+		if (!f) return { erreur: tr("Indique le nom du fichier", "Enter the file name") };
+		if (/\s/.test(f) || f.length > 100) return { erreur: tr("Nom de fichier sans espace (100 caractères max)", "File name without spaces (100 characters max)") };
 		const c = ["x", "y", "z"].map((n) => val("construire-" + n));
 		const remplis = c.filter(Boolean).length;
 		if (remplis === 0) return { cmd: "build " + f };
-		if (remplis !== 3) return { erreur: "Indique X, Y et Z, ou aucun des trois" };
-		if (!c.every(estCoord)) return { erreur: "X, Y et Z doivent être des nombres entiers ou ~" };
+		if (remplis !== 3) return { erreur: tr("Indique X, Y et Z, ou aucun des trois", "Enter X, Y and Z, or none of them") };
+		if (!c.every(estCoord)) return { erreur: tr("X, Y et Z doivent être des nombres entiers ou ~", "X, Y and Z must be whole numbers or ~") };
 		return { cmd: "build " + f + " " + c.join(" ") };
 	},
 };
@@ -1054,8 +1095,8 @@ function apercus() {
 		} else {
 			el.className = "apercu";
 			const code = document.createElement("code");
-			code.textContent = "#" + (r.cmds ? r.cmds.join(" puis #") : r.cmd);
-			el.append("Commande : ", code);
+			code.textContent = "#" + (r.cmds ? r.cmds.join(tr(" puis #", " then #")) : r.cmd);
+			el.append(tr("Commande : ", "Command: "), code);
 		}
 	}
 }
@@ -1106,16 +1147,16 @@ $("construire-mapos").addEventListener("click", () => remplirPosition("construir
 
 // ===== Minerais =====
 const MINERAIS = [
-	{ nom: "Diamant", ids: "diamond_ore deepslate_diamond_ore", c: "#5decf5", coche: true },
-	{ nom: "Fer", ids: "iron_ore deepslate_iron_ore", c: "#d8af93" },
-	{ nom: "Or", ids: "gold_ore deepslate_gold_ore", c: "#fcee4b" },
-	{ nom: "Charbon", ids: "coal_ore deepslate_coal_ore", c: "#1a1a1a" },
-	{ nom: "Cuivre", ids: "copper_ore deepslate_copper_ore", c: "#e0734d" },
-	{ nom: "Redstone", ids: "redstone_ore deepslate_redstone_ore", c: "#ff1a1a" },
-	{ nom: "Lapis-lazuli", ids: "lapis_ore deepslate_lapis_ore", c: "#2457d6" },
-	{ nom: "Émeraude", ids: "emerald_ore deepslate_emerald_ore", c: "#17dd62" },
-	{ nom: "Quartz (Nether)", ids: "nether_quartz_ore", c: "#ece6dc", fond: "nether" },
-	{ nom: "Débris antiques", ids: "ancient_debris", c: "#a07a6a", fond: "debris" },
+	{ nom: "Diamant", en: "Diamond", ids: "diamond_ore deepslate_diamond_ore", c: "#5decf5", coche: true },
+	{ nom: "Fer", en: "Iron", ids: "iron_ore deepslate_iron_ore", c: "#d8af93" },
+	{ nom: "Or", en: "Gold", ids: "gold_ore deepslate_gold_ore", c: "#fcee4b" },
+	{ nom: "Charbon", en: "Coal", ids: "coal_ore deepslate_coal_ore", c: "#1a1a1a" },
+	{ nom: "Cuivre", en: "Copper", ids: "copper_ore deepslate_copper_ore", c: "#e0734d" },
+	{ nom: "Redstone", en: "Redstone", ids: "redstone_ore deepslate_redstone_ore", c: "#ff1a1a" },
+	{ nom: "Lapis-lazuli", en: "Lapis lazuli", ids: "lapis_ore deepslate_lapis_ore", c: "#2457d6" },
+	{ nom: "Émeraude", en: "Emerald", ids: "emerald_ore deepslate_emerald_ore", c: "#17dd62" },
+	{ nom: "Quartz (Nether)", en: "Quartz (Nether)", ids: "nether_quartz_ore", c: "#ece6dc", fond: "nether" },
+	{ nom: "Débris antiques", en: "Ancient debris", ids: "ancient_debris", c: "#a07a6a", fond: "debris" },
 ];
 /** Cases à cocher avec une petite icône de bloc (minerais, bois). */
 function casesACocher(conteneur, liste) {
@@ -1133,7 +1174,9 @@ function casesACocher(conteneur, liste) {
 		pierre.style.setProperty("--c", m.c);
 		if (m.b) pierre.style.background = m.b; // écorce du tronc
 		const texte = document.createElement("span");
-		texte.textContent = m.nom;
+		const afficher = () => { texte.textContent = tr(m.nom, m.en); };
+		afficher();
+		aRetraduire.push(afficher);
 		label.append(input, caseEl, pierre, texte);
 		conteneur.appendChild(label);
 	}
@@ -1142,64 +1185,69 @@ casesACocher($("minerais"), MINERAIS);
 
 // ===== Bois (onglet Bûcheron) : même liste que CommandBuilder.Wood =====
 const BOIS = [
-	{ nom: "Chêne", ids: "oak_log", b: "#6b5332", c: "#b8945f", coche: true },
-	{ nom: "Bouleau", ids: "birch_log", b: "#d8d7d2", c: "#c5b07a" },
-	{ nom: "Sapin", ids: "spruce_log", b: "#3b2a17", c: "#7a5a37" },
-	{ nom: "Jungle", ids: "jungle_log", b: "#5a4a1f", c: "#b88764" },
-	{ nom: "Acacia", ids: "acacia_log", b: "#686259", c: "#ba6337" },
-	{ nom: "Chêne noir", ids: "dark_oak_log", b: "#3c2a14", c: "#4f3218" },
-	{ nom: "Palétuvier", ids: "mangrove_log", b: "#54432b", c: "#773934" },
-	{ nom: "Cerisier", ids: "cherry_log", b: "#36202a", c: "#e3b3ad" },
-	{ nom: "Chêne pâle", ids: "pale_oak_log", b: "#5b5452", c: "#e8dcd9" },
-	{ nom: "Peuplier", ids: "poplar_log", b: "#a9a59a", c: "#d6c79a" },
-	{ nom: "Carmin", ids: "crimson_stem", b: "#5c1d2c", c: "#a23b52" },
-	{ nom: "Biscornu", ids: "warped_stem", b: "#3a3a4f", c: "#3a8e8c" },
+	{ nom: "Chêne", en: "Oak", ids: "oak_log", b: "#6b5332", c: "#b8945f", coche: true },
+	{ nom: "Bouleau", en: "Birch", ids: "birch_log", b: "#d8d7d2", c: "#c5b07a" },
+	{ nom: "Sapin", en: "Spruce", ids: "spruce_log", b: "#3b2a17", c: "#7a5a37" },
+	{ nom: "Jungle", en: "Jungle", ids: "jungle_log", b: "#5a4a1f", c: "#b88764" },
+	{ nom: "Acacia", en: "Acacia", ids: "acacia_log", b: "#686259", c: "#ba6337" },
+	{ nom: "Chêne noir", en: "Dark oak", ids: "dark_oak_log", b: "#3c2a14", c: "#4f3218" },
+	{ nom: "Palétuvier", en: "Mangrove", ids: "mangrove_log", b: "#54432b", c: "#773934" },
+	{ nom: "Cerisier", en: "Cherry", ids: "cherry_log", b: "#36202a", c: "#e3b3ad" },
+	{ nom: "Chêne pâle", en: "Pale oak", ids: "pale_oak_log", b: "#5b5452", c: "#e8dcd9" },
+	{ nom: "Peuplier", en: "Poplar", ids: "poplar_log", b: "#a9a59a", c: "#d6c79a" },
+	{ nom: "Carmin", en: "Crimson", ids: "crimson_stem", b: "#5c1d2c", c: "#a23b52" },
+	{ nom: "Biscornu", en: "Warped", ids: "warped_stem", b: "#3a3a4f", c: "#3a8e8c" },
 ];
 casesACocher($("bois"), BOIS);
 
 // ===== Réglages Oui/Non =====
 const REGLAGES = [
-	["allowBreak", "Casser des blocs", "Déplacements"],
-	["allowPlace", "Poser des blocs", "Déplacements"],
-	["allowSprint", "Sprinter", "Déplacements"],
-	["allowParkour", "Parkour (sauts entre blocs)", "Déplacements"],
-	["avoidance", "Contourner les monstres sur le trajet", "Déplacements"],
-	["allowWaterBucketFall", "Seau d'eau pendant une chute", "Déplacements"],
-	["allowDiagonalAscend", "Monter en diagonale", "Déplacements"],
-	["allowDiagonalDescend", "Descendre en diagonale (un peu risqué)", "Déplacements"],
-	["sprintInWater", "Sprinter dans l'eau", "Déplacements"],
-	["legitMine", "Minage légitime (ne voit pas à travers les murs)", "Minage et outils"],
-	["allowDownward", "Creuser sous ses pieds", "Minage et outils"],
-	["mineScanDroppedItems", "Ramasser les objets minés", "Minage et outils"],
-	["autoTool", "Prendre le bon outil", "Minage et outils"],
-	["allowInventory", "Ranger des objets de l'inventaire dans la barre", "Minage et outils"],
-	["replantCrops", "Replanter les cultures", "Farm"],
-	["replantNetherWart", "Replanter les verrues du Nether", "Farm"],
-	["renderPath", "Afficher le chemin", "Affichage et divers"],
-	["renderGoal", "Afficher l'objectif", "Affichage et divers"],
-	["freeLook", "Caméra libre (tu regardes où tu veux pendant qu'il avance)", "Affichage et divers"],
-	["disconnectOnArrival", "Se déconnecter du serveur à l'arrivée", "Affichage et divers"],
-	["censorCoordinates", "Cacher les coordonnées dans le chat", "Affichage et divers"],
-	["defend", "Se défendre (monstres et créatures qui l'attaquent)", "Survie"],
-	["autoEat", "Manger tout seul (faim à 7 cuisses ou moins)", "Survie"],
-	["keepToken", "Garder le même code d'accès (pour l'icône sur l'écran d'accueil)", "Accès"],
+	["allowBreak", "Casser des blocs", "Déplacements", "Break blocks", "Movement"],
+	["allowPlace", "Poser des blocs", "Déplacements", "Place blocks", "Movement"],
+	["allowSprint", "Sprinter", "Déplacements", "Sprint", "Movement"],
+	["allowParkour", "Parkour (sauts entre blocs)", "Déplacements", "Parkour (jumps between blocks)", "Movement"],
+	["avoidance", "Contourner les monstres sur le trajet", "Déplacements", "Avoid monsters on the way", "Movement"],
+	["allowWaterBucketFall", "Seau d'eau pendant une chute", "Déplacements", "Water bucket when falling", "Movement"],
+	["allowDiagonalAscend", "Monter en diagonale", "Déplacements", "Go up diagonally", "Movement"],
+	["allowDiagonalDescend", "Descendre en diagonale (un peu risqué)", "Déplacements", "Go down diagonally (a bit risky)", "Movement"],
+	["sprintInWater", "Sprinter dans l'eau", "Déplacements", "Sprint in water", "Movement"],
+	["legitMine", "Minage légitime (ne voit pas à travers les murs)", "Minage et outils", "Legit mining (doesn't see through walls)", "Mining and tools"],
+	["allowDownward", "Creuser sous ses pieds", "Minage et outils", "Dig below its feet", "Mining and tools"],
+	["mineScanDroppedItems", "Ramasser les objets minés", "Minage et outils", "Pick up mined items", "Mining and tools"],
+	["autoTool", "Prendre le bon outil", "Minage et outils", "Use the right tool", "Mining and tools"],
+	["allowInventory", "Ranger des objets de l'inventaire dans la barre", "Minage et outils", "Move items from the inventory to the hotbar", "Mining and tools"],
+	["replantCrops", "Replanter les cultures", "Farm", "Replant crops", "Farm"],
+	["replantNetherWart", "Replanter les verrues du Nether", "Farm", "Replant Nether wart", "Farm"],
+	["renderPath", "Afficher le chemin", "Affichage et divers", "Show the path", "Display and misc"],
+	["renderGoal", "Afficher l'objectif", "Affichage et divers", "Show the goal", "Display and misc"],
+	["freeLook", "Caméra libre (tu regardes où tu veux pendant qu'il avance)", "Affichage et divers", "Free look (look anywhere while it walks)", "Display and misc"],
+	["disconnectOnArrival", "Se déconnecter du serveur à l'arrivée", "Affichage et divers", "Disconnect from the server on arrival", "Display and misc"],
+	["censorCoordinates", "Cacher les coordonnées dans le chat", "Affichage et divers", "Hide coordinates in the chat", "Display and misc"],
+	["defend", "Se défendre (monstres et créatures qui l'attaquent)", "Survie", "Defend itself (monsters and creatures attacking it)", "Survival"],
+	["autoEat", "Manger tout seul (faim à 7 cuisses ou moins)", "Survie", "Eat by itself (hunger at 7 drumsticks or less)", "Survival"],
+	["keepToken", "Garder le même code d'accès (pour l'icône sur l'écran d'accueil)", "Accès", "Keep the same access code (for the home screen icon)", "Access"],
 ];
 const boutonsReglages = {};
 let groupePrecedent = null;
-for (const [cle, libelle, groupe] of REGLAGES) {
-	if (groupe !== groupePrecedent) {
+for (const [cle, libelleFr, groupeFr, libelleEn, groupeEn] of REGLAGES) {
+	const libelle = () => tr(libelleFr, libelleEn);
+	if (groupeFr !== groupePrecedent) {
 		const titre = document.createElement("h3");
 		titre.className = "groupe-reglages";
-		titre.textContent = groupe;
+		const afficherTitre = () => { titre.textContent = tr(groupeFr, groupeEn); };
+		afficherTitre();
+		aRetraduire.push(afficherTitre);
 		$("reglages").appendChild(titre);
-		groupePrecedent = groupe;
+		groupePrecedent = groupeFr;
 	}
 	const b = document.createElement("button");
 	b.type = "button";
 	b.className = "btn reglage";
 	b.disabled = true;
 	const lib = document.createElement("span");
-	lib.textContent = libelle;
+	const afficherLibelle = () => { lib.textContent = libelle(); };
+	afficherLibelle();
+	aRetraduire.push(afficherLibelle);
 	const v = document.createElement("span");
 	v.className = "val";
 	v.textContent = "…";
@@ -1207,7 +1255,7 @@ for (const [cle, libelle, groupe] of REGLAGES) {
 	b.addEventListener("click", async () => {
 		const actuel = b.dataset.valeur === "true";
 		b.disabled = true;
-		await action("/api/settings", { [cle]: !actuel }, "✔ " + libelle + " : " + (!actuel ? "Oui" : "Non"));
+		await action("/api/settings", { [cle]: !actuel }, "✔ " + libelle() + " : " + (!actuel ? tr("Oui", "Yes") : tr("Non", "No")));
 		await chargerReglages();
 	});
 	boutonsReglages[cle] = b;
@@ -1241,7 +1289,7 @@ async function chargerReglages() {
 		b.disabled = false;
 		b.dataset.valeur = String(valeurs[cle]);
 		if (cle === "keepToken") urlAvecCode(valeurs[cle]);
-		v.textContent = valeurs[cle] ? "Oui" : "Non";
+		v.textContent = valeurs[cle] ? tr("Oui", "Yes") : tr("Non", "No");
 		v.className = "val " + (valeurs[cle] ? "oui" : "non");
 	}
 }
@@ -1257,7 +1305,7 @@ async function chargerFavoris() {
 	ul.replaceChildren();
 	const favoris = Array.isArray(liste) ? liste : [];
 	$("fav-vide").hidden = favoris.length > 0;
-	$("fav-vide").textContent = liste === null ? "Favoris indisponibles (Minecraft non connecté ?)" : "Aucun favori pour l'instant.";
+	$("fav-vide").textContent = liste === null ? tr("Favoris indisponibles (Minecraft non connecté ?)", "Waypoints unavailable (Minecraft not connected?)") : tr("Aucun favori pour l'instant.", "No waypoints yet.");
 	for (const f of favoris) {
 		const li = document.createElement("li");
 		li.className = "fav";
@@ -1270,22 +1318,22 @@ async function chargerFavoris() {
 		nom.textContent = f.type === "favori" ? f.nom : (f.nom !== f.libelleType ? f.nom : "");
 		const pos = document.createElement("span");
 		pos.className = "fav-pos";
-		pos.textContent = "X " + f.x + " Y " + f.y + " Z " + f.z + " · à " + f.distance + " blocs";
+		pos.textContent = "X " + f.x + " Y " + f.y + " Z " + f.z + tr(" · à ", " · ") + f.distance + tr(" blocs", " blocks away");
 		infos.append(type, nom, pos);
 		const aller = document.createElement("button");
 		aller.type = "button";
 		aller.className = "btn principal";
-		aller.textContent = "Y aller";
-		aller.addEventListener("click", () => actionFavori({ action: "aller", id: f.id }, "✔ En route vers « " + f.nom + " »"));
+		aller.textContent = tr("Y aller", "Go");
+		aller.addEventListener("click", () => actionFavori({ action: "aller", id: f.id }, tr("✔ En route vers « ", "✔ Heading to \"") + f.nom + tr(" »", "\"")));
 		const suppr = document.createElement("button");
 		suppr.type = "button";
 		suppr.className = "btn";
 		suppr.textContent = "✕";
-		suppr.title = "Supprimer";
-		suppr.setAttribute("aria-label", "Supprimer « " + f.nom + " »");
+		suppr.title = tr("Supprimer", "Delete");
+		suppr.setAttribute("aria-label", tr("Supprimer « ", "Delete \"") + f.nom + tr(" »", "\""));
 		suppr.addEventListener("click", () => {
-			if (confirm("Supprimer le favori « " + f.nom + " » ?")) {
-				actionFavori({ action: "supprimer", id: f.id }, "✔ Favori supprimé");
+			if (confirm(tr("Supprimer le favori « ", "Delete the waypoint \"") + f.nom + tr(" » ?", "\"?"))) {
+				actionFavori({ action: "supprimer", id: f.id }, tr("✔ Favori supprimé", "✔ Waypoint deleted"));
 			}
 		});
 		li.append(infos, aller, suppr);
@@ -1298,13 +1346,13 @@ async function actionFavori(corps, messageOk) {
 	chargerFavoris();
 }
 
-$("fav-rentrer").addEventListener("click", () => actionFavori({ action: "rentrer" }, "✔ En route vers la maison"));
-$("fav-mort").addEventListener("click", () => actionFavori({ action: "mort" }, "✔ En route vers ta dernière mort"));
-$("fav-maison-ici").addEventListener("click", () => actionFavori({ action: "maison" }, "✔ Maison enregistrée ici"));
+$("fav-rentrer").addEventListener("click", () => actionFavori({ action: "rentrer" }, tr("✔ En route vers la maison", "✔ Heading home")));
+$("fav-mort").addEventListener("click", () => actionFavori({ action: "mort" }, tr("✔ En route vers ta dernière mort", "✔ Heading to your last death")));
+$("fav-maison-ici").addEventListener("click", () => actionFavori({ action: "maison" }, tr("✔ Maison enregistrée ici", "✔ Home saved here")));
 $("fav-enregistrer").addEventListener("click", () => {
 	const nom = $("fav-nom").value.trim();
-	if (!nom) { toast("Indique un nom pour le favori", false); return; }
-	actionFavori({ action: "enregistrer", nom }, "✔ Favori « " + nom + " » enregistré").then(() => { $("fav-nom").value = ""; });
+	if (!nom) { toast(tr("Indique un nom pour le favori", "Enter a name for the waypoint"), false); return; }
+	actionFavori({ action: "enregistrer", nom }, tr("✔ Favori « ", "✔ Waypoint \"") + nom + tr(" » enregistré", "\" saved")).then(() => { $("fav-nom").value = ""; });
 });
 // Distances à jour toutes les 5 s quand l'onglet est ouvert
 setInterval(() => { if (!$("p-favoris").hidden && dernierEtat) chargerFavoris(); }, 5000);
@@ -1329,12 +1377,12 @@ async function chargerHistorique() {
 		const relancer = document.createElement("button");
 		relancer.type = "button";
 		relancer.className = "btn principal";
-		relancer.textContent = "Relancer";
+		relancer.textContent = tr("Relancer", "Run again");
 		relancer.addEventListener("click", () => envoyerCommande(c));
 		const modifier = document.createElement("button");
 		modifier.type = "button";
 		modifier.className = "btn";
-		modifier.textContent = "Modifier";
+		modifier.textContent = tr("Modifier", "Edit");
 		modifier.addEventListener("click", () => { $("commande-texte").value = "#" + c; apercus(); $("commande-texte").focus(); });
 		li.append(texte, relancer, modifier);
 		ul.appendChild(li);
@@ -1346,7 +1394,7 @@ $("commande-texte").addEventListener("keydown", (ev) => {
 });
 
 // ===== Stop =====
-$("stop").addEventListener("click", () => action("/api/stop", {}, "■ Baritone arrêté"));
+$("stop").addEventListener("click", () => action("/api/stop", {}, tr("■ Baritone arrêté", "■ Baritone stopped")));
 
 // ===== Journal et notifications =====
 let dernierJournal = 0;
@@ -1431,22 +1479,35 @@ function bip(mort) {
 	} catch (err) { /* rien */ }
 }
 
+let minuterieNotif = null;
 /** Bandeau + son + vibration (Android ; Safari iOS ne sait pas vibrer). */
 function notifier(e) {
 	const mort = e.type === "mort";
 	$("notif-texte").textContent = (mort ? "☠ " : "🔔 ") + e.texte;
 	$("notif").className = "notif" + (mort ? " mort" : "");
 	$("notif").hidden = false;
+	// Disparaît tout seul : sinon il cache les onglets du haut (la mort reste plus longtemps)
+	clearTimeout(minuterieNotif);
+	minuterieNotif = setTimeout(() => { $("notif").hidden = true; }, mort ? 30000 : 15000);
 	bip(mort);
 	try { if (navigator.vibrate) navigator.vibrate(mort ? [400, 150, 400] : [200, 100, 200]); } catch (err) { /* rien */ }
 }
 $("notif-fermer").addEventListener("click", () => { $("notif").hidden = true; });
+
+// Changement de langue : aperçus, Oui/Non des réglages, listes chargées depuis le jeu
+aRetraduire.push(() => {
+	apercus();
+	if (jeton) chargerReglages();
+	if (!$("p-favoris").hidden) chargerFavoris();
+	if (!$("p-commande").hidden) chargerHistorique();
+});
 
 // ===== Démarrage =====
 (() => {
 	let onglet = "aller";
 	try { onglet = sessionStorage.getItem("baritoneweb-onglet") || "aller"; } catch (e) { /* rien */ }
 	if (!document.querySelector('.onglet[data-onglet="' + onglet + '"]')) onglet = "aller";
+	appliquerLangue(langue, true); // langue retenue (ou du navigateur) en attendant celle du jeu
 	ouvrirOnglet(onglet);
 	apercus();
 	rafraichir();

@@ -36,9 +36,14 @@ public final class ToggleSettings {
 	public static final String SURVIVAL = "Survie";
 	public static final String ACCESS = "Accès";
 
-	/** Nom anglais d'un groupe. */
+	/** Nom d'un groupe dans la langue du jeu. */
 	public static String groupLabel(String group) {
-		return Texts.tr(group, switch (group) {
+		return Texts.tr(group, groupEnglish(group));
+	}
+
+	/** Nom anglais d'un groupe. */
+	public static String groupEnglish(String group) {
+		return switch (group) {
 			case MOVE -> "Movement";
 			case MINE -> "Mining and tools";
 			case FARM -> "Farm";
@@ -46,7 +51,7 @@ public final class ToggleSettings {
 			case SURVIVAL -> "Survival";
 			case ACCESS -> "Access";
 			default -> group;
-		});
+		};
 	}
 
 	public static final List<Entry> ALL = List.of(

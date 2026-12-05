@@ -26,11 +26,11 @@ class PageReglagesTest {
 		String bloc = page.substring(debut, fin);
 
 		List<String> dansLaPage = new ArrayList<>();
-		Matcher m = Pattern.compile("\\[\"(\\w+)\", \"([^\"]+)\", \"([^\"]+)\"]").matcher(bloc);
+		Matcher m = Pattern.compile("\\[\"(\\w+)\", \"([^\"]+)\", \"([^\"]+)\", \"([^\"]+)\", \"([^\"]+)\"]").matcher(bloc);
 		while (m.find()) {
-			dansLaPage.add(m.group(1) + "=" + m.group(2) + " [" + m.group(3) + "]");
+			dansLaPage.add(m.group(1) + "=" + m.group(2) + " [" + m.group(3) + "] / " + m.group(4) + " [" + m.group(5) + "]");
 		}
-		List<String> attendus = ToggleSettings.ALL.stream().map(e -> e.key() + "=" + e.label() + " [" + e.group() + "]").toList();
+		List<String> attendus = ToggleSettings.ALL.stream().map(e -> e.key() + "=" + e.label() + " [" + e.group() + "] / " + e.labelEn() + " [" + ToggleSettings.groupEnglish(e.group()) + "]").toList();
 		assertEquals(attendus, dansLaPage);
 	}
 }
